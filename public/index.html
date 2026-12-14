@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Radar Arbitraje Pro — Auditoría L2 en Vivo</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --card: #131a26;
+      --border: #233047;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --green: #10b981;
+      --yellow: #f59e0b;
+      --red: #ef4444;
+      --blue: #3b82f6;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 18px; }
+    .container { max-width: 1180px; margin: 0 auto; display: grid; gap: 16px; }
+    .header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+    .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    button, select, input {
+      background: var(--card); color: var(--text); border: 1px solid var(--border);
+      padding: 9px 13px; border-radius: 8px; font-size: 0.86rem;
+    }
+    button { cursor: pointer; font-weight: 700; }
+    .btn-active { background: var(--blue); border-color: var(--blue); color: #fff; }
+    .btn-green { border-color: var(--green); color: var(--green); }
+    .btn-red { background: var(--red); border-color: var(--red); color: #fff; }
+    .pair-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; }
+    .pair-pill {
+      background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+      padding: 12px; cursor: pointer; text-align: left; transition: 0.15s;
+    }
+    .pair-pill.selected { border-color: var(--blue); box-shadow: 0 0 0 1px var(--blue); }
+    .signal-box {
+      padding: 20px; border-radius: 14px; border: 2px solid var(--border);
+      background: var(--card); transition: all 0.2s ease;
+    }
+    .signal-VERDE { border-color: var(--green); box-shadow: 0 0 24px rgba(16, 185, 129, 0.22); }
+    .signal-AMARILLO { border-color: var(--yellow); }
+    .signal-ROJO { border-color: var(--red); }
+    .verdict-title { font-size: 1.4rem; font-weight: 800; margin: 0 0 6px 0; }
+    .VERDE-text { color: var(--green); }
+    .AMARILLO-text { color: var(--yellow); }
+    .ROJO-text { color: var(--red); }
+    .grid-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+    .metric-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
+    .metric-label { font-size: 0.74rem; color: var(--muted); text-transform: uppercase; }
+    .metric-value { font-size: 1.25rem; font-weight: 700; margin-top: 6px; }
+    .panel { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px; }
+    .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-top: 12px; }
+    label { display: flex; flex-direction: column; font-size: 0.78rem; color: var(--muted); gap: 6px; }
+    .why-list { margin: 10px 0 0 0; padding-left: 20px; line-height: 1.65; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; margin-top: 10px; }
+    th, td { padding: 9px 8px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { color: var(--muted); font-weight: 700; }
+    .tag { padding: 3px 7px; border-radius: 5px; font-weight: 700; font-size: 0.74rem; }
+    .tag-VERDE, .tag-GANANCIA_REAL { background: rgba(16, 185, 129, 0.2); color: var(--green); }
+    .tag-AMARILLO { background: rgba(245, 158, 11, 0.2); color: var(--yellow); }
+    .tag-ROJO, .tag-PERDIDA_POR_LATENCIA { background: rgba(239, 68, 68, 0.2); color: var(--red); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div>
+        <h1 style="margin:0;font-size:1.3rem;">Radar Arbitraje Pro — Shadow Bot L2 + 400ms</h1>
+        <small style="color:var(--muted);" id="connBadge">Conectando al motor...</small>
+      </div>
+      <div class="toolbar">
+        <button id="btnSound" onclick="toggleSound()">🔇 Sonido: OFF</button>
+        <button class="btn-active" id="tabSpread" onclick="setTab('spread')">1. Arbitraje L2</button>
+        <button id="tabFunding" onclick="setTab('funding')">2. Funding Rate</button>
+        <button id="tabAudit" onclick="setTab('audit')">3. Auditoría 400ms</button>
+        <button class="btn-red" id="btnKill" onclick="toggleKillSwitch()">Kill-Switch</button>
+      </div>
+    </div>
+
+    <div class="pair-strip" id="pairStrip"></div>
+
+    <div class="panel">
+      <strong>Parámetros de Riesgo y Simulación (Aplican en tiempo real)</strong>
+      <div class="controls">
+        <label>Capital por Operación (USDT)
+          <input type="number" id="inCapital" value="500" step="50" />
+        </label>
+        <label>Ganancia Neta Mínima t0 (USDT)
+          <input type="number" id="inMinProfit" value="0.35" step="0.05" />
+        </label>
+        <label>Fee Binance (ej. 0.001 = 0.1%)
+          <input type="number" id="inFeeBn" value="0.001" step="0.0001" />
+        </label>
+        <label>Fee Bybit (ej. 0.001 = 0.1%)
+          <input type="number" id="inFeeBb" value="0.001" step="0.0001" />
+        </label>
+        <label>Penalización Latencia (ms)
+          <input type="number" id="inLatency" value="400" step="50" />
+        </label>
+        <label>Límite Pérdida Diaria (USDT)
+          <input type="number" id="inMaxLoss" value="15" step="1" />
+        </label>
+      </div>
+      <div style="margin-top:12px; display:flex; gap:10px; flex-wrap:wrap;">
+        <button class="btn-active" onclick="sendConfig()">Guardar Parámetros</button>
+        <button onclick="window.location.href='/api/export/trades.csv'">Descargar CSV (400ms)</button>
+        <button onclick="window.location.href='/api/export/report.json'">Descargar JSON Completo</button>
+        <button onclick="resetStats()">Reiniciar Contadores</button>
+      </div>
+    </div>
+
+    <div id="viewSpread" style="display:grid; gap:14px;">
+      <div class="signal-box signal-AMARILLO" id="signalBox">
+        <div class="verdict-title AMARILLO-text" id="verdictTitle">ESPERANDO DATOS L2...</div>
+        <div style="color:var(--muted);" id="signalSub">—</div>
+      </div>
+
+      <div class="grid-metrics">
+        <div class="metric-card">
+          <div class="metric-label">Compra Efectiva (VWAP)</div>
+          <div class="metric-value" id="mBuy">—</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Venta Efectiva (VWAP)</div>
+          <div class="metric-value" id="mSell">—</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Retorno Neto en t0</div>
+          <div class="metric-value" id="mNet">$0.0000</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Ventana VERDE (Actual / Máx)</div>
+          <div class="metric-value" id="mGreenDur">0.0s / 0.0s</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <strong>Diagnóstico Auditable (Por qué invertir o esperar):</strong>
+        <ul class="why-list" id="whyList">
+          <li>Sincronizando flujos WebSocket...</li>
+        </ul>
+      </div>
+    </div>
+
+    <div id="viewFunding" style="display:none; gap:14px;">
+      <div class="signal-box signal-AMARILLO" id="fundingBox">
+        <div class="verdict-title AMARILLO-text" id="fundingTitle">LEYENDO FUNDING RATE...</div>
+        <div style="color:var(--muted);" id="fundingSub">—</div>
+      </div>
+      <div class="grid-metrics">
+        <div class="metric-card">
+          <div class="metric-label">Tasa 8h Actual</div>
+          <div class="metric-value" id="fRate">0.0000%</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Ingreso Bruto por Ciclo (8h)</div>
+          <div class="metric-value" id="fCycle">$0.0000</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Costo Ida + Vuelta</div>
+          <div class="metric-value" id="fCost">$0.0000</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Ciclos para Cubrir Entrada</div>
+          <div class="metric-value" id="fBreakEven">—</div>
+        </div>
+      </div>
+    </div>
+
+    <div id="viewAudit" style="display:none; gap:14px;">
+      <div class="grid-metrics">
+        <div class="metric-card">
+          <div class="metric-label">Señales Detectadas (t0)</div>
+          <div class="metric-value" id="aSignals">0</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Ganadas / Perdidas (t+400ms)</div>
+          <div class="metric-value" id="aWinLoss">0 / 0</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">PnL Simulado Acumulado</div>
+          <div class="metric-value" id="aPnl">$0.0000</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Max Drawdown Simulado</div>
+          <div class="metric-value" id="aMaxDd">$0.0000</div>
+        </div>
+      </div>
+
+      <div class="panel" style="overflow-x:auto;">
+        <strong>Últimas Ejecuciones Simuladas tras Penalización de Latencia</strong>
+        <table>
+          <thead>
+            <tr>
+              <th>Hora</th>
+              <th>Par</th>
+              <th>Ruta</th>
+              <th>Neto t0</th>
+              <th>Neto t+400ms</th>
+              <th>Impacto Latencia</th>
+              <th>IOC Llenaría</th>
+              <th>Resultado</th>
+            </tr>
+          </thead>
+          <tbody id="tradesBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const proto = location.protocol === "https:" ? "wss:" : "ws:";
+    const ws = new WebSocket(`${proto}//${location.host}/ws`);
+    let selectedSymbol = "SOLUSDT";
+    let activeTab = "spread";
+    let soundOn = false;
+    let audioCtx = null;
+    let latestSnapshot = null;
+    let configInitialized = false;
+
+    function toggleSound() {
+      soundOn = !soundOn;
+      const btn = document.getElementById("btnSound");
+      if (soundOn) {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        btn.className = "btn-green";
+        btn.textContent = "🔊 Sonido: ON";
+        playChime();
+      } else {
+        btn.className = "";
+        btn.textContent = "🔇 Sonido: OFF";
+      }
+    }
+
+    function playChime() {
+      if (!soundOn || !audioCtx) return;
+      const now = audioCtx.currentTime;
+      [659.25, 880, 1174.66].forEach((f, i) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(f, now + i * 0.12);
+        gain.gain.setValueAtTime(0.001, now + i * 0.12);
+        gain.gain.exponentialRampToValueAtTime(0.14, now + i * 0.12 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.12 + 0.22);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now + i * 0.12);
+        osc.stop(now + i * 0.12 + 0.24);
+      });
+    }
+
+    function setTab(tab) {
+      activeTab = tab;
+      document.getElementById("tabSpread").classList.toggle("btn-active", tab === "spread");
+      document.getElementById("tabFunding").classList.toggle("btn-active", tab === "funding");
+      document.getElementById("tabAudit").classList.toggle("btn-active", tab === "audit");
+      document.getElementById("viewSpread").style.display = tab === "spread" ? "grid" : "none";
+      document.getElementById("viewFunding").style.display = tab === "funding" ? "grid" : "none";
+      document.getElementById("viewAudit").style.display = tab === "audit" ? "grid" : "none";
+      if (latestSnapshot) render(latestSnapshot);
+    }
+
+    function fmtPrice(v) {
+      if (!v) return "—";
+      if (v >= 100) return v.toFixed(2);
+      if (v >= 1) return v.toFixed(4);
+      return v.toFixed(6);
+    }
+
+    ws.onopen = () => {
+      document.getElementById("connBadge").textContent = "EN VIVO · WEBSOCKET L2 CONECTADO";
+      document.getElementById("connBadge").style.color = "#10b981";
+    };
+
+    ws.onclose = () => {
+      document.getElementById("connBadge").textContent = "DESCONECTADO — RECARGA PARA RECONECTAR";
+      document.getElementById("connBadge").style.color = "#ef4444";
+    };
+
+    ws.onmessage = (ev) => {
+      const msg = JSON.parse(ev.data);
+      if (msg.type === "alert") {
+        playChime();
+        return;
+      }
+      if (msg.type === "state") {
+        latestSnapshot = msg;
+        if (!configInitialized && msg.config) {
+          document.getElementById("inCapital").value = msg.config.capitalUsdt;
+          document.getElementById("inMinProfit").value = msg.config.minNetProfitUsdt;
+          document.getElementById("inFeeBn").value = msg.config.takerFeeBinance;
+          document.getElementById("inFeeBb").value = msg.config.takerFeeBybit;
+          document.getElementById("inLatency").value = msg.config.latencyPenaltyMs;
+          document.getElementById("inMaxLoss").value = msg.config.maxDailyLossUsdt;
+          configInitialized = true;
+        }
+        render(msg);
+      }
+    };
+
+    function render(snap) {
+      const killBtn = document.getElementById("btnKill");
+      killBtn.textContent = snap.config.killSwitch ? "Reactivar Sistema" : "Kill-Switch";
+
+      const strip = document.getElementById("pairStrip");
+      strip.innerHTML = Object.entries(snap.markets).map(([sym, data]) => {
+        const sp = data.spread;
+        const color = sp.status === "VERDE" ? "#10b981" : sp.status === "AMARILLO" ? "#f59e0b" : "#ef4444";
+        return `
+          <button class="pair-pill ${sym === selectedSymbol ? "selected" : ""}" onclick="selectedSymbol='${sym}'; render(latestSnapshot);">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <strong>${sym}</strong>
+              <span style="color:${color};font-weight:800;font-size:0.78rem;">${sp.status}</span>
+            </div>
+            <div style="font-size:0.82rem;color:var(--muted);margin-top:4px;">
+              Neto t0: $${sp.netProfitUsdt.toFixed(3)} · Max: ${sp.greenStats.maxSec}s
+            </div>
+          </button>
+        `;
+      }).join("");
+
+      const current = snap.markets[selectedSymbol];
+      if (!current) return;
+
+      const sp = current.spread;
+      const box = document.getElementById("signalBox");
+      const title = document.getElementById("verdictTitle");
+      box.className = `signal-box signal-${sp.status}`;
+      title.className = `verdict-title ${sp.status}-text`;
+      title.textContent = `${selectedSymbol}: ${sp.verdict}`;
+      document.getElementById("signalSub").textContent = `Ruta: ${sp.direction} · Desfase libros: ${sp.skewMs} ms · ${snap.timestamp}`;
+
+      document.getElementById("mBuy").textContent = sp.buyVwap ? `${sp.buyExch} ($${fmtPrice(sp.buyVwap)})` : "—";
+      document.getElementById("mSell").textContent = sp.sellVwap ? `${sp.sellExch} ($${fmtPrice(sp.sellVwap)})` : "—";
+      const netEl = document.getElementById("mNet");
+      netEl.textContent = `$${sp.netProfitUsdt.toFixed(4)}`;
+      netEl.style.color = sp.netProfitUsdt > 0 ? "#10b981" : "#ef4444";
+
+      const gs = sp.greenStats;
+      document.getElementById("mGreenDur").textContent = `${gs.isActive ? gs.activeSec : (gs.lastDurationSec ?? 0)}s / ${gs.maxSec}s`;
+      document.getElementById("whyList").innerHTML = sp.why.map((r) => `<li>${r}</li>`).join("");
+
+      const fRate = current.funding?.rate;
+      const fBox = document.getElementById("fundingBox");
+      const fTitle = document.getElementById("fundingTitle");
+      if (fRate !== null && fRate !== undefined && !Number.isNaN(fRate)) {
+        const pct = fRate * 100;
+        const cap = snap.config.capitalUsdt;
+        const fee = snap.config.takerFeeBinance;
+        const cycleUsd = cap * Math.abs(fRate);
+        const entryCost = cap * fee * 2 + cap * 0.0005;
+        const cycles = cycleUsd > 0 ? entryCost / cycleUsd : Infinity;
+
+        document.getElementById("fRate").textContent = `${pct >= 0 ? "+" : ""}${pct.toFixed(4)}%`;
+        document.getElementById("fCycle").textContent = `$${cycleUsd.toFixed(4)}`;
+        document.getElementById("fCost").textContent = `$${entryCost.toFixed(4)}`;
+        document.getElementById("fBreakEven").textContent = Number.isFinite(cycles) ? `${cycles.toFixed(1)} ciclos` : "—";
+
+        if (Math.abs(pct) >= 0.03 && cycles <= 4) {
+          fBox.className = "signal-box signal-VERDE";
+          fTitle.className = "verdict-title VERDE-text";
+          fTitle.textContent = `${selectedSymbol}: VERDE — FUNDING RELEVANTE`;
+        } else {
+          fBox.className = "signal-box signal-AMARILLO";
+          fTitle.className = "verdict-title AMARILLO-text";
+          fTitle.textContent = `${selectedSymbol}: AMARILLO / NEUTRO — FUNDING BAJO O MODERADO`;
+        }
+        document.getElementById("fundingSub").textContent = `Perpetuo ${selectedSymbol} · Ciclo cada 8 horas`;
+      }
+
+      const st = snap.stats;
+      document.getElementById("aSignals").textContent = st.signalsDetected;
+      document.getElementById("aWinLoss").textContent = `${st.wins} / ${st.losses}`;
+      const pnlEl = document.getElementById("aPnl");
+      pnlEl.textContent = `$${st.cumulativePnlUsdt.toFixed(4)}`;
+      pnlEl.style.color = st.cumulativePnlUsdt >= 0 ? "#10b981" : "#ef4444";
+      document.getElementById("aMaxDd").textContent = `$${st.maxDrawdownUsdt.toFixed(4)}`;
+
+      const tbody = document.getElementById("tradesBody");
+      if (snap.recentTrades.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" style="color:var(--muted);">Aún no se han ejecutado simulaciones VERDE en esta sesión.</td></tr>`;
+      } else {
+        tbody.innerHTML = snap.recentTrades.map((t) => `
+          <tr>
+            <td>${t.hora}</td>
+            <td><strong>${t.symbol}</strong></td>
+            <td>${t.direction}</td>
+            <td>$${t.t0_net_profit_usdt}</td>
+            <td>$${t.t400_net_profit_usdt}</td>
+            <td>$${t.latency_slippage_usdt}</td>
+            <td>${t.ioc_would_fill}</td>
+            <td><span class="tag tag-${t.outcome}">${t.outcome}</span></td>
+          </tr>
+        `).join("");
+      }
+    }
+
+    function sendConfig() {
+      ws.send(JSON.stringify({
+        action: "update_config",
+        data: {
+          capitalUsdt: parseFloat(document.getElementById("inCapital").value) || 500,
+          minNetProfitUsdt: parseFloat(document.getElementById("inMinProfit").value) || 0.35,
+          takerFeeBinance: parseFloat(document.getElementById("inFeeBn").value) || 0.001,
+          takerFeeBybit: parseFloat(document.getElementById("inFeeBb").value) || 0.001,
+          latencyPenaltyMs: parseInt(document.getElementById("inLatency").value, 10) || 400,
+          maxDailyLossUsdt: parseFloat(document.getElementById("inMaxLoss").value) || 15,
+        },
+      }));
+    }
+
+    function toggleKillSwitch() {
+      const next = latestSnapshot ? !latestSnapshot.config.killSwitch : true;
+      ws.send(JSON.stringify({ action: "update_config", data: { killSwitch: next } }));
+    }
+
+    function resetStats() {
+      ws.send(JSON.stringify({ action: "reset_stats" }));
+    }
+  </script>
+</body>
+</html>
