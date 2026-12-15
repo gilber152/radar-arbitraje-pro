@@ -215,6 +215,12 @@
     const SYMBOLS = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "XRPUSDT", "DOGEUSDT"];
     const STORAGE_KEY = "radar_arbitraje_cf_v1";
 
+    const BINANCE_ENDPOINTS = [
+      "wss://data-stream.binance.vision/stream?streams=",
+      "wss://stream.binance.com:9443/stream?streams="
+    ];
+    let bnEndpointIdx = 0;
+
     let CONFIG = {
       capitalUsdt: 500.0,
       takerFeeBinance: 0.001,
@@ -253,7 +259,7 @@
         binance: { bids: [], asks: [], ts: 0, ready: false },
         bybit: { bidsMap: new Map(), asksMap: new Map(), ts: 0, ready: false },
       };
-      fundingRates[sym] = { rate: null, ts: 0 };
+      fundingRates[sym] = { rate: null, source: "", ts: 0 };
       greenTrackers[sym] = { startTime: null, lastDurationSec: null, durations: [] };
       lastSignalBySymbol[sym] = 0;
       pendingBySymbol[sym] = false;
@@ -675,7 +681,8 @@
 
     function connectBinance() {
       const streams = SYMBOLS.map((s) => `${s.toLowerCase()}@depth20@100ms`).join("/");
-      const ws = new WebSocket(`wss://stream.binance.com:9443/stream?streams=${streams}`);
+      const baseUrl = BINANCE_ENDPOINTS[bnEndpointIdx % BINANCE_ENDPOINTS.length];
+      const ws = new WebSocket(`${baseUrl}${streams}`);
       ws.onopen = () => { bnConnected = true; updateConnBadge(); };
       ws.onmessage = (ev) => {
         const msg = JSON.parse(ev.data);
@@ -688,11 +695,15 @@
           evaluateAndSimulate(sym);
         }
       };
+      ws.onerror = () => {
+        ws.close();
+      };
       ws.onclose = () => {
         bnConnected = false;
         for (const s of SYMBOLS) books[s].binance.ready = false;
+        bnEndpointIdx += 1;
         updateConnBadge();
-        setTimeout(connectBinance, 3000);
+        setTimeout(connectBinance, 2500);
       };
     }
 
@@ -741,21 +752,47 @@
         bbConnected = false;
         for (const s of SYMBOLS) books[s].bybit.ready = false;
         updateConnBadge();
-        setTimeout(connectBybit, 3000);
+        setTimeout(connectBybit, 2500);
       };
     }
 
     async function pollFundingRates() {
+      let loadedFromBinance = false;
       try {
         const res = await fetch("https://fapi.binance.com/fapi/v1/premiumIndex");
-        if (!res.ok) return;
-        const list = await res.json();
-        for (const item of list) {
-          if (fundingRates[item.symbol]) {
-            fundingRates[item.symbol] = { rate: parseFloat(item.lastFundingRate), ts: Date.now() };
+        if (res.ok) {
+          const list = await res.json();
+          for (const item of list) {
+            if (fundingRates[item.symbol]) {
+              fundingRates[item.symbol] = {
+                rate: parseFloat(item.lastFundingRate),
+                source: "Binance Futures",
+                ts: Date.now()
+              };
+              loadedFromBinance = true;
+            }
           }
         }
       } catch (e) {}
+
+      if (!loadedFromBinance) {
+        try {
+          const resBb = await fetch("https://api.bybit.com/v5/market/tickers?category=linear");
+          if (resBb.ok) {
+            const dataBb = await resBb.json();
+            const listBb = dataBb?.result?.list || [];
+            for (const item of listBb) {
+              if (fundingRates[item.symbol] && item.fundingRate !== undefined) {
+                fundingRates[item.symbol] = {
+                  rate: parseFloat(item.fundingRate),
+                  source: "Bybit Linear",
+                  ts: Date.now()
+                };
+              }
+            }
+          }
+        } catch (e) {}
+      }
     }
 
     function renderAll() {
@@ -798,7 +835,8 @@
       document.getElementById("mGreenDur").textContent = `${gs.isActive ? gs.activeSec : (gs.lastDurationSec ?? 0)}s / ${gs.maxSec}s`;
       document.getElementById("whyList").innerHTML = sp.why.map((r) => `<li>${r}</li>`).join("");
 
-      const fRate = fundingRates[selectedSymbol]?.rate;
+      const fInfo = fundingRates[selectedSymbol];
+      const fRate = fInfo?.rate;
       const fBox = document.getElementById("fundingBox");
       const fTitle = document.getElementById("fundingTitle");
       if (fRate !== null && fRate !== undefined && !Number.isNaN(fRate)) {
@@ -821,7 +859,7 @@
           fTitle.className = "verdict-title AMARILLO-text";
           fTitle.textContent = `${selectedSymbol}: AMARILLO / NEUTRO — FUNDING BAJO O MODERADO`;
         }
-        document.getElementById("fundingSub").textContent = `Perpetuo ${selectedSymbol} · Ciclo cada 8 horas`;
+        document.getElementById("fundingSub").textContent = `Perpetuo ${selectedSymbol} (${fInfo.source || "Mercado"}) · Ciclo cada 8 horas`;
       }
 
       document.getElementById("aSignals").textContent = stats.signalsDetected;
