@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Radar Arbitraje Pro — Cloudflare L2 + Shadow Bot 400ms</title>
+  <title>Radar Arbitraje Pro — Cloudflare L2 + D1 Cloud</title>
   <style>
     :root {
       --bg: #0b0f17;
@@ -67,8 +67,9 @@
   <div class="container">
     <div class="header">
       <div>
-        <h1 style="margin:0;font-size:1.3rem;">Radar Arbitraje Pro — Cloudflare Pages L2 + 400ms</h1>
-        <small style="color:var(--muted);" id="connBadge">Conectando a flujos L2 de Binance y Bybit...</small>
+        <h1 style="margin:0;font-size:1.3rem;">Radar Arbitraje Pro — L2 + Cloudflare D1</h1>
+        <small style="color:var(--muted);" id="connBadge">Conectando a flujos L2...</small>
+        <small style="color:var(--muted); display:block; margin-top:2px;" id="d1Badge">Base de datos D1: Verificando...</small>
       </div>
       <div class="toolbar">
         <button id="btnSound" onclick="toggleSound()">🔇 Sonido: OFF</button>
@@ -82,7 +83,7 @@
     <div class="pair-strip" id="pairStrip"></div>
 
     <div class="panel">
-      <strong>Parámetros de Riesgo y Simulación (Guardados en este navegador)</strong>
+      <strong>Parámetros de Riesgo y Simulación</strong>
       <div class="controls">
         <label>Capital por Operación (USDT)
           <input type="number" id="inCapital" value="500" step="50" />
@@ -105,7 +106,7 @@
       </div>
       <div style="margin-top:12px; display:flex; gap:10px; flex-wrap:wrap;">
         <button class="btn-active" onclick="saveConfig()">Guardar Parámetros</button>
-        <button onclick="downloadCsv()">Descargar CSV (400ms)</button>
+        <button onclick="downloadCsv()">Descargar CSV (D1 Cloud)</button>
         <button onclick="downloadJson()">Descargar JSON Completo</button>
         <button onclick="resetStats()">Reiniciar Contadores</button>
       </div>
@@ -190,7 +191,7 @@
       </div>
 
       <div class="panel" style="overflow-x:auto;">
-        <strong>Últimas Ejecuciones Simuladas tras Penalización de Latencia</strong>
+        <strong>Historial de Ejecuciones Simuladas (Guardadas en Cloudflare D1)</strong>
         <table>
           <thead>
             <tr>
@@ -240,6 +241,7 @@
     };
 
     let recentTrades = [];
+    let d1Connected = false;
     const books = {};
     const fundingRates = {};
     const greenTrackers = {};
@@ -264,7 +266,7 @@
     let bnConnected = false;
     let bbConnected = false;
 
-    function loadPersistedState() {
+    function loadLocalConfig() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return;
@@ -275,13 +277,53 @@
       } catch (e) {}
     }
 
-    function persistState() {
+    function persistLocalState() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify({
           config: CONFIG,
           stats,
           recentTrades: recentTrades.slice(0, 300),
         }));
+      } catch (e) {}
+    }
+
+    async function loadCloudD1() {
+      const badge = document.getElementById("d1Badge");
+      try {
+        const res = await fetch("/api/trades");
+        const data = await res.json();
+        if (res.ok && data.ok) {
+          d1Connected = true;
+          stats = { ...stats, ...data.stats };
+          recentTrades = data.recentTrades || [];
+          persistLocalState();
+          badge.textContent = `Base de datos D1: Conectada (${recentTrades.length} registros en la nube)`;
+          badge.style.color = "#10b981";
+          renderAll();
+        } else {
+          badge.textContent = `Base de datos D1: ${data.error || "Sin enlace DB (modo local activo)"}`;
+          badge.style.color = "#f59e0b";
+        }
+      } catch (e) {
+        badge.textContent = "Base de datos D1: Sin respuesta API (modo local activo)";
+        badge.style.color = "#f59e0b";
+      }
+    }
+
+    async function saveTradeToD1(record) {
+      try {
+        const res = await fetch("/api/trades", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(record),
+        });
+        const data = await res.json();
+        if (res.ok && data.ok) {
+          d1Connected = true;
+          const badge = document.getElementById("d1Badge");
+          badge.textContent = `Base de datos D1: Sincronizada (${recentTrades.length} registros en la nube)`;
+          badge.style.color = "#10b981";
+        }
       } catch (e) {}
     }
 
@@ -297,7 +339,7 @@
     function updateConnBadge() {
       const badge = document.getElementById("connBadge");
       if (bnConnected && bbConnected) {
-        badge.textContent = "EN VIVO · BINANCE L2 + BYBIT L2 CONECTADOS (CLOUDFLARE EDGE)";
+        badge.textContent = "EN VIVO · BINANCE L2 + BYBIT L2 CONECTADOS";
         badge.style.color = "#10b981";
       } else {
         badge.textContent = `Conectando... (Binance: ${bnConnected ? "OK" : "..."} | Bybit: ${bbConnected ? "OK" : "..."})`;
@@ -602,27 +644,31 @@
           stats.noLiquidity += 1;
         }
 
-        recentTrades.unshift({
+        const tradeRecord = {
           timestamp_detect_iso: detectIso,
           timestamp_exec_iso: execIso,
           hora: new Date().toLocaleTimeString(),
           symbol: sym,
           direction: evalObj.direction,
-          capital_usdt: CONFIG.capitalUsdt.toFixed(2),
+          capital_usdt: Number(CONFIG.capitalUsdt.toFixed(2)),
           latency_ms: CONFIG.latencyPenaltyMs,
-          t0_net_profit_usdt: evalObj.netProfitUsdt.toFixed(4),
-          t400_net_profit_usdt: t400Net.toFixed(4),
-          latency_slippage_usdt: slippageImpact.toFixed(4),
+          t0_net_profit_usdt: Number(evalObj.netProfitUsdt.toFixed(4)),
+          t400_net_profit_usdt: Number(t400Net.toFixed(4)),
+          latency_slippage_usdt: Number(slippageImpact.toFixed(4)),
           ioc_would_fill: iocWouldFill ? "SI" : "NO",
           outcome,
-          cumulative_pnl_usdt: stats.cumulativePnlUsdt.toFixed(4),
-        });
+          cumulative_pnl_usdt: Number(stats.cumulativePnlUsdt.toFixed(4)),
+        };
+
+        recentTrades.unshift(tradeRecord);
         if (recentTrades.length > 300) recentTrades.pop();
 
         if (stats.cumulativePnlUsdt <= -Math.abs(CONFIG.maxDailyLossUsdt)) {
           CONFIG.killSwitch = true;
         }
-        persistState();
+
+        persistLocalState();
+        saveTradeToD1(tradeRecord);
         pendingBySymbol[sym] = false;
       }, CONFIG.latencyPenaltyMs);
     }
@@ -787,16 +833,16 @@
 
       const tbody = document.getElementById("tradesBody");
       if (recentTrades.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="8" style="color:var(--muted);">Aún no se han ejecutado simulaciones VERDE en esta sesión.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="8" style="color:var(--muted);">Aún no se han ejecutado simulaciones VERDE.</td></tr>`;
       } else {
-        tbody.innerHTML = recentTrades.slice(0, 40).map((t) => `
+        tbody.innerHTML = recentTrades.slice(0, 50).map((t) => `
           <tr>
             <td>${t.hora}</td>
             <td><strong>${t.symbol}</strong></td>
             <td>${t.direction}</td>
-            <td>$${t.t0_net_profit_usdt}</td>
-            <td>$${t.t400_net_profit_usdt}</td>
-            <td>$${t.latency_slippage_usdt}</td>
+            <td>$${Number(t.t0_net_profit_usdt).toFixed(4)}</td>
+            <td>$${Number(t.t400_net_profit_usdt).toFixed(4)}</td>
+            <td>$${Number(t.latency_slippage_usdt).toFixed(4)}</td>
             <td>${t.ioc_would_fill}</td>
             <td><span class="tag tag-${t.outcome}">${t.outcome}</span></td>
           </tr>
@@ -811,17 +857,18 @@
       CONFIG.takerFeeBybit = parseFloat(document.getElementById("inFeeBb").value) || 0.001;
       CONFIG.latencyPenaltyMs = parseInt(document.getElementById("inLatency").value, 10) || 400;
       CONFIG.maxDailyLossUsdt = parseFloat(document.getElementById("inMaxLoss").value) || 15;
-      persistState();
+      persistLocalState();
       renderAll();
     }
 
     function toggleKillSwitch() {
       CONFIG.killSwitch = !CONFIG.killSwitch;
-      persistState();
+      persistLocalState();
       renderAll();
     }
 
-    function resetStats() {
+    async function resetStats() {
+      if (!confirm("¿Seguro que deseas borrar todas las simulaciones guardadas en D1 y reiniciar los contadores?")) return;
       stats = {
         signalsDetected: 0, executedCount: 0, wins: 0, losses: 0,
         noLiquidity: 0, iocWouldReject: 0, cumulativePnlUsdt: 0, peakPnlUsdt: 0, maxDrawdownUsdt: 0,
@@ -829,8 +876,12 @@
       CONFIG.killSwitch = false;
       recentTrades = [];
       for (const s of SYMBOLS) greenTrackers[s] = { startTime: null, lastDurationSec: null, durations: [] };
-      persistState();
+      persistLocalState();
       renderAll();
+      try {
+        await fetch("/api/trades", { method: "DELETE" });
+        await loadCloudD1();
+      } catch (e) {}
     }
 
     function triggerDownload(content, filename, mime) {
@@ -846,6 +897,10 @@
     }
 
     function downloadCsv() {
+      if (d1Connected) {
+        window.location.href = "/api/export.csv";
+        return;
+      }
       const headers = ["timestamp_detect_iso", "timestamp_exec_iso", "hora", "symbol", "direction", "capital_usdt", "latency_ms", "t0_net_profit_usdt", "t400_net_profit_usdt", "latency_slippage_usdt", "ioc_would_fill", "outcome", "cumulative_pnl_usdt"];
       const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
       const rows = recentTrades.map((r) => headers.map((h) => esc(r[h])).join(","));
@@ -856,8 +911,9 @@
       triggerDownload(JSON.stringify({ config: CONFIG, stats, recentTrades }, null, 2), "audit_report.json", "application/json");
     }
 
-    loadPersistedState();
+    loadLocalConfig();
     syncInputsFromConfig();
+    loadCloudD1();
     connectBinance();
     connectBybit();
     pollFundingRates();
