@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Radar Arbitraje Pro — Auditoría L2 en Vivo</title>
+  <title>Radar Arbitraje Pro — Cloudflare L2 + Shadow Bot 400ms</title>
   <style>
     :root {
       --bg: #0b0f17;
@@ -67,8 +67,8 @@
   <div class="container">
     <div class="header">
       <div>
-        <h1 style="margin:0;font-size:1.3rem;">Radar Arbitraje Pro — Shadow Bot L2 + 400ms</h1>
-        <small style="color:var(--muted);" id="connBadge">Conectando al motor...</small>
+        <h1 style="margin:0;font-size:1.3rem;">Radar Arbitraje Pro — Cloudflare Pages L2 + 400ms</h1>
+        <small style="color:var(--muted);" id="connBadge">Conectando a flujos L2 de Binance y Bybit...</small>
       </div>
       <div class="toolbar">
         <button id="btnSound" onclick="toggleSound()">🔇 Sonido: OFF</button>
@@ -82,7 +82,7 @@
     <div class="pair-strip" id="pairStrip"></div>
 
     <div class="panel">
-      <strong>Parámetros de Riesgo y Simulación (Aplican en tiempo real)</strong>
+      <strong>Parámetros de Riesgo y Simulación (Guardados en este navegador)</strong>
       <div class="controls">
         <label>Capital por Operación (USDT)
           <input type="number" id="inCapital" value="500" step="50" />
@@ -104,9 +104,9 @@
         </label>
       </div>
       <div style="margin-top:12px; display:flex; gap:10px; flex-wrap:wrap;">
-        <button class="btn-active" onclick="sendConfig()">Guardar Parámetros</button>
-        <button onclick="window.location.href='/api/export/trades.csv'">Descargar CSV (400ms)</button>
-        <button onclick="window.location.href='/api/export/report.json'">Descargar JSON Completo</button>
+        <button class="btn-active" onclick="saveConfig()">Guardar Parámetros</button>
+        <button onclick="downloadCsv()">Descargar CSV (400ms)</button>
+        <button onclick="downloadJson()">Descargar JSON Completo</button>
         <button onclick="resetStats()">Reiniciar Contadores</button>
       </div>
     </div>
@@ -139,7 +139,7 @@
       <div class="panel">
         <strong>Diagnóstico Auditable (Por qué invertir o esperar):</strong>
         <ul class="why-list" id="whyList">
-          <li>Sincronizando flujos WebSocket...</li>
+          <li>Sincronizando flujos WebSocket directos...</li>
         </ul>
       </div>
     </div>
@@ -211,14 +211,99 @@
   </div>
 
   <script>
-    const proto = location.protocol === "https:" ? "wss:" : "ws:";
-    const ws = new WebSocket(`${proto}//${location.host}/ws`);
+    const SYMBOLS = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "XRPUSDT", "DOGEUSDT"];
+    const STORAGE_KEY = "radar_arbitraje_cf_v1";
+
+    let CONFIG = {
+      capitalUsdt: 500.0,
+      takerFeeBinance: 0.001,
+      takerFeeBybit: 0.001,
+      minNetProfitUsdt: 0.35,
+      minLiquidityMultiplier: 3.0,
+      maxBookSkewMs: 450,
+      latencyPenaltyMs: 400,
+      cooldownMs: 3000,
+      maxDailyLossUsdt: 15.0,
+      killSwitch: false,
+    };
+
+    let stats = {
+      signalsDetected: 0,
+      executedCount: 0,
+      wins: 0,
+      losses: 0,
+      noLiquidity: 0,
+      iocWouldReject: 0,
+      cumulativePnlUsdt: 0,
+      peakPnlUsdt: 0,
+      maxDrawdownUsdt: 0,
+    };
+
+    let recentTrades = [];
+    const books = {};
+    const fundingRates = {};
+    const greenTrackers = {};
+    const lastSignalBySymbol = {};
+    const pendingBySymbol = {};
+
+    for (const sym of SYMBOLS) {
+      books[sym] = {
+        binance: { bids: [], asks: [], ts: 0, ready: false },
+        bybit: { bidsMap: new Map(), asksMap: new Map(), ts: 0, ready: false },
+      };
+      fundingRates[sym] = { rate: null, ts: 0 };
+      greenTrackers[sym] = { startTime: null, lastDurationSec: null, durations: [] };
+      lastSignalBySymbol[sym] = 0;
+      pendingBySymbol[sym] = false;
+    }
+
     let selectedSymbol = "SOLUSDT";
     let activeTab = "spread";
     let soundOn = false;
     let audioCtx = null;
-    let latestSnapshot = null;
-    let configInitialized = false;
+    let bnConnected = false;
+    let bbConnected = false;
+
+    function loadPersistedState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed.config) CONFIG = { ...CONFIG, ...parsed.config };
+        if (parsed.stats) stats = { ...stats, ...parsed.stats };
+        if (Array.isArray(parsed.recentTrades)) recentTrades = parsed.recentTrades.slice(0, 300);
+      } catch (e) {}
+    }
+
+    function persistState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          config: CONFIG,
+          stats,
+          recentTrades: recentTrades.slice(0, 300),
+        }));
+      } catch (e) {}
+    }
+
+    function syncInputsFromConfig() {
+      document.getElementById("inCapital").value = CONFIG.capitalUsdt;
+      document.getElementById("inMinProfit").value = CONFIG.minNetProfitUsdt;
+      document.getElementById("inFeeBn").value = CONFIG.takerFeeBinance;
+      document.getElementById("inFeeBb").value = CONFIG.takerFeeBybit;
+      document.getElementById("inLatency").value = CONFIG.latencyPenaltyMs;
+      document.getElementById("inMaxLoss").value = CONFIG.maxDailyLossUsdt;
+    }
+
+    function updateConnBadge() {
+      const badge = document.getElementById("connBadge");
+      if (bnConnected && bbConnected) {
+        badge.textContent = "EN VIVO · BINANCE L2 + BYBIT L2 CONECTADOS (CLOUDFLARE EDGE)";
+        badge.style.color = "#10b981";
+      } else {
+        badge.textContent = `Conectando... (Binance: ${bnConnected ? "OK" : "..."} | Bybit: ${bbConnected ? "OK" : "..."})`;
+        badge.style.color = "#f59e0b";
+      }
+    }
 
     function toggleSound() {
       soundOn = !soundOn;
@@ -261,7 +346,7 @@
       document.getElementById("viewSpread").style.display = tab === "spread" ? "grid" : "none";
       document.getElementById("viewFunding").style.display = tab === "funding" ? "grid" : "none";
       document.getElementById("viewAudit").style.display = tab === "audit" ? "grid" : "none";
-      if (latestSnapshot) render(latestSnapshot);
+      renderAll();
     }
 
     function fmtPrice(v) {
@@ -271,47 +356,373 @@
       return v.toFixed(6);
     }
 
-    ws.onopen = () => {
-      document.getElementById("connBadge").textContent = "EN VIVO · WEBSOCKET L2 CONECTADO";
-      document.getElementById("connBadge").style.color = "#10b981";
-    };
+    function getSortedBybitBook(sym) {
+      const bState = books[sym].bybit;
+      const bids = Array.from(bState.bidsMap.entries()).sort((a, b) => b[0] - a[0]).slice(0, 25);
+      const asks = Array.from(bState.asksMap.entries()).sort((a, b) => a[0] - b[0]).slice(0, 25);
+      return { bids, asks, ts: bState.ts, ready: bState.ready };
+    }
 
-    ws.onclose = () => {
-      document.getElementById("connBadge").textContent = "DESCONECTADO — RECARGA PARA RECONECTAR";
-      document.getElementById("connBadge").style.color = "#ef4444";
-    };
-
-    ws.onmessage = (ev) => {
-      const msg = JSON.parse(ev.data);
-      if (msg.type === "alert") {
-        playChime();
-        return;
-      }
-      if (msg.type === "state") {
-        latestSnapshot = msg;
-        if (!configInitialized && msg.config) {
-          document.getElementById("inCapital").value = msg.config.capitalUsdt;
-          document.getElementById("inMinProfit").value = msg.config.minNetProfitUsdt;
-          document.getElementById("inFeeBn").value = msg.config.takerFeeBinance;
-          document.getElementById("inFeeBb").value = msg.config.takerFeeBybit;
-          document.getElementById("inLatency").value = msg.config.latencyPenaltyMs;
-          document.getElementById("inMaxLoss").value = msg.config.maxDailyLossUsdt;
-          configInitialized = true;
+    function walkBuyAsks(asks, capitalUsdt) {
+      let remUsdt = capitalUsdt;
+      let totalBase = 0;
+      let totalDepthUsdt = 0;
+      for (const [price, qty] of asks) {
+        const levelUsdt = price * qty;
+        totalDepthUsdt += levelUsdt;
+        if (remUsdt <= 0) continue;
+        if (remUsdt <= levelUsdt) {
+          totalBase += remUsdt / price;
+          remUsdt = 0;
+        } else {
+          totalBase += qty;
+          remUsdt -= levelUsdt;
         }
-        render(msg);
       }
-    };
+      return {
+        filled: remUsdt === 0 && totalBase > 0,
+        baseQty: totalBase,
+        vwap: totalBase > 0 ? capitalUsdt / totalBase : 0,
+        depthUsdt: totalDepthUsdt,
+      };
+    }
 
-    function render(snap) {
-      const killBtn = document.getElementById("btnKill");
-      killBtn.textContent = snap.config.killSwitch ? "Reactivar Sistema" : "Kill-Switch";
+    function walkSellBids(bids, baseQty) {
+      let remBase = baseQty;
+      let totalUsdt = 0;
+      let totalDepthBase = 0;
+      for (const [price, qty] of bids) {
+        totalDepthBase += qty;
+        if (remBase <= 0) continue;
+        if (remBase <= qty) {
+          totalUsdt += remBase * price;
+          remBase = 0;
+        } else {
+          totalUsdt += qty * price;
+          remBase -= qty;
+        }
+      }
+      return {
+        filled: remBase === 0 && baseQty > 0,
+        usdtReceived: totalUsdt,
+        vwap: baseQty > 0 ? totalUsdt / baseQty : 0,
+        depthBase: totalDepthBase,
+      };
+    }
 
+    function evaluateDirection(buyExch, buyBook, buyFee, sellExch, sellBook, sellFee) {
+      const buySim = walkBuyAsks(buyBook.asks, CONFIG.capitalUsdt);
+      if (!buySim.filled) return null;
+      const sellSim = walkSellBids(sellBook.bids, buySim.baseQty);
+      if (!sellSim.filled) return null;
+
+      const minDepthReq = CONFIG.capitalUsdt * CONFIG.minLiquidityMultiplier;
+      const sellDepthUsdt = sellSim.depthBase * sellSim.vwap;
+      const hasDepth = buySim.depthUsdt >= minDepthReq && sellDepthUsdt >= minDepthReq;
+
+      const grossProfit = sellSim.usdtReceived - CONFIG.capitalUsdt;
+      const grossSpreadPct = ((sellSim.vwap - buySim.vwap) / buySim.vwap) * 100;
+      const feesUsdt = CONFIG.capitalUsdt * buyFee + sellSim.usdtReceived * sellFee;
+      const netProfitUsdt = grossProfit - feesUsdt;
+
+      return {
+        direction: `${buyExch}->${sellExch}`,
+        buyExch,
+        sellExch,
+        buyFee,
+        sellFee,
+        buyVwap: buySim.vwap,
+        sellVwap: sellSim.vwap,
+        buyDepthUsdt: buySim.depthUsdt,
+        sellDepthUsdt,
+        grossSpreadPct,
+        feesUsdt,
+        netProfitUsdt,
+        hasDepth,
+      };
+    }
+
+    function updateGreenTracker(sym, isGreen) {
+      const tr = greenTrackers[sym];
+      const now = Date.now();
+      if (isGreen) {
+        if (tr.startTime === null) tr.startTime = now;
+      } else if (tr.startTime !== null) {
+        const durSec = parseFloat(((now - tr.startTime) / 1000).toFixed(2));
+        tr.lastDurationSec = durSec;
+        tr.durations.unshift(durSec);
+        if (tr.durations.length > 200) tr.durations.pop();
+        tr.startTime = null;
+      }
+    }
+
+    function getSymbolGreenStats(sym) {
+      const tr = greenTrackers[sym];
+      const now = Date.now();
+      const activeSec = tr.startTime !== null ? parseFloat(((now - tr.startTime) / 1000).toFixed(1)) : 0;
+      const count = tr.durations.length;
+      const maxSec = count > 0 ? Math.max(...tr.durations) : 0;
+      return { isActive: tr.startTime !== null, activeSec, lastDurationSec: tr.lastDurationSec, maxSec };
+    }
+
+    function buildSymbolEvaluation(sym) {
+      const bn = books[sym].binance;
+      const bb = getSortedBybitBook(sym);
+
+      if (CONFIG.killSwitch) {
+        updateGreenTracker(sym, false);
+        return {
+          symbol: sym, status: "ROJO", verdict: "BLOQUEADO — KILL-SWITCH ACTIVO",
+          direction: "—", buyVwap: 0, sellVwap: 0, grossSpreadPct: 0, feesUsdt: 0, netProfitUsdt: 0, skewMs: 0,
+          greenStats: getSymbolGreenStats(sym),
+          why: ["Operativa detenida por Kill-Switch manual o límite de pérdida diaria simulada."],
+        };
+      }
+
+      if (!bn.ready || !bb.ready || bb.bids.length === 0 || bb.asks.length === 0) {
+        updateGreenTracker(sym, false);
+        return {
+          symbol: sym, status: "AMARILLO", verdict: "SINCRONIZANDO LIBROS L2...",
+          direction: "Binance - Bybit", buyVwap: 0, sellVwap: 0, grossSpreadPct: 0, feesUsdt: 0, netProfitUsdt: 0, skewMs: 0,
+          greenStats: getSymbolGreenStats(sym),
+          why: ["Esperando instantáneas completas de profundidad L2 en Binance y Bybit."],
+        };
+      }
+
+      const skewMs = Math.abs(bn.ts - bb.ts);
+      const d1 = evaluateDirection("Binance", bn, CONFIG.takerFeeBinance, "Bybit", bb, CONFIG.takerFeeBybit);
+      const d2 = evaluateDirection("Bybit", bb, CONFIG.takerFeeBybit, "Binance", bn, CONFIG.takerFeeBinance);
+      const candidates = [d1, d2].filter(Boolean).sort((a, b) => b.netProfitUsdt - a.netProfitUsdt);
+
+      if (candidates.length === 0) {
+        updateGreenTracker(sym, false);
+        return {
+          symbol: sym, status: "ROJO", verdict: "ROJO — LIQUIDEZ INSUFICIENTE EN LIBRO",
+          direction: "Binance - Bybit", buyVwap: 0, sellVwap: 0, grossSpreadPct: 0, feesUsdt: 0, netProfitUsdt: 0, skewMs,
+          greenStats: getSymbolGreenStats(sym),
+          why: [`El libro L2 no cubre el capital configurado ($${CONFIG.capitalUsdt}).`],
+        };
+      }
+
+      const best = candidates[0];
+      const reasonsPass = [];
+      const reasonsFail = [];
+
+      if (skewMs > CONFIG.maxBookSkewMs) {
+        reasonsFail.push(`Desfase temporal entre libros alto (${skewMs} ms, límite ${CONFIG.maxBookSkewMs} ms).`);
+      } else {
+        reasonsPass.push(`Sincronía L2 válida (${skewMs} ms de diferencia entre lecturas).`);
+      }
+
+      if (!best.hasDepth) {
+        reasonsFail.push(`Profundidad menor a ${CONFIG.minLiquidityMultiplier}x capital (Compra: $${best.buyDepthUsdt.toFixed(0)}, Venta: $${best.sellDepthUsdt.toFixed(0)}).`);
+      } else {
+        reasonsPass.push(`Profundidad verificada (Compra: $${best.buyDepthUsdt.toFixed(0)}, Venta: $${best.sellDepthUsdt.toFixed(0)}).`);
+      }
+
+      if (best.netProfitUsdt < CONFIG.minNetProfitUsdt) {
+        reasonsFail.push(
+          `Retorno neto ($${best.netProfitUsdt.toFixed(4)}) bajo el umbral ($${CONFIG.minNetProfitUsdt.toFixed(2)}). ` +
+          `Spread bruto ${best.grossSpreadPct.toFixed(4)}% absorbido por comisiones ($${best.feesUsdt.toFixed(4)}).`
+        );
+      } else {
+        reasonsPass.push(
+          `Ventaja neta en t0: +${best.netProfitUsdt.toFixed(4)} USDT tras descontar $${best.feesUsdt.toFixed(4)} de comisiones.`
+        );
+      }
+
+      let status = "ROJO";
+      let verdict = "ROJO — NO INVERTIR";
+      if (reasonsFail.length === 0) {
+        status = "VERDE";
+        verdict = "VERDE — VENTAJA NETA DETECTADA EN L2";
+      } else if (best.grossSpreadPct > 0 && skewMs <= CONFIG.maxBookSkewMs) {
+        status = "AMARILLO";
+        verdict = "AMARILLO — SPREAD BRUTO NO CUBRE COSTOS";
+      }
+
+      updateGreenTracker(sym, status === "VERDE");
+
+      return {
+        symbol: sym, status, verdict, direction: best.direction,
+        buyExch: best.buyExch, sellExch: best.sellExch, buyVwap: best.buyVwap, sellVwap: best.sellVwap,
+        grossSpreadPct: best.grossSpreadPct, feesUsdt: best.feesUsdt, netProfitUsdt: best.netProfitUsdt,
+        skewMs, greenStats: getSymbolGreenStats(sym), why: [...reasonsFail, ...reasonsPass],
+      };
+    }
+
+    function evaluateAndSimulate(sym) {
+      const evalObj = buildSymbolEvaluation(sym);
+      if (evalObj.status !== "VERDE" || CONFIG.killSwitch || pendingBySymbol[sym]) return;
+
+      const now = Date.now();
+      if (now - lastSignalBySymbol[sym] < CONFIG.cooldownMs) return;
+
+      pendingBySymbol[sym] = true;
+      lastSignalBySymbol[sym] = now;
+      stats.signalsDetected += 1;
+      playChime();
+
+      const detectIso = new Date(now).toISOString();
+      setTimeout(() => {
+        const execIso = new Date().toISOString();
+        const bnNow = books[sym].binance;
+        const bbNow = getSortedBybitBook(sym);
+        const buyBookNow = evalObj.buyExch === "Binance" ? bnNow : bbNow;
+        const sellBookNow = evalObj.sellExch === "Binance" ? bnNow : bbNow;
+        const buyFee = evalObj.buyExch === "Binance" ? CONFIG.takerFeeBinance : CONFIG.takerFeeBybit;
+        const sellFee = evalObj.sellExch === "Binance" ? CONFIG.takerFeeBinance : CONFIG.takerFeeBybit;
+
+        const execSim = evaluateDirection(evalObj.buyExch, buyBookNow, buyFee, evalObj.sellExch, sellBookNow, sellFee);
+        let outcome = "SIN_LIQUIDEZ_EN_EJECUCION";
+        let t400Net = 0;
+        let slippageImpact = 0;
+        let iocWouldFill = false;
+
+        if (execSim) {
+          stats.executedCount += 1;
+          t400Net = execSim.netProfitUsdt;
+          slippageImpact = t400Net - evalObj.netProfitUsdt;
+          iocWouldFill = t400Net > 0;
+          if (!iocWouldFill) stats.iocWouldReject += 1;
+
+          stats.cumulativePnlUsdt = parseFloat((stats.cumulativePnlUsdt + t400Net).toFixed(6));
+          if (stats.cumulativePnlUsdt > stats.peakPnlUsdt) stats.peakPnlUsdt = stats.cumulativePnlUsdt;
+          const dd = stats.peakPnlUsdt - stats.cumulativePnlUsdt;
+          if (dd > stats.maxDrawdownUsdt) stats.maxDrawdownUsdt = parseFloat(dd.toFixed(6));
+
+          if (t400Net > 0) {
+            stats.wins += 1;
+            outcome = "GANANCIA_REAL";
+          } else {
+            stats.losses += 1;
+            outcome = "PERDIDA_POR_LATENCIA";
+          }
+        } else {
+          stats.noLiquidity += 1;
+        }
+
+        recentTrades.unshift({
+          timestamp_detect_iso: detectIso,
+          timestamp_exec_iso: execIso,
+          hora: new Date().toLocaleTimeString(),
+          symbol: sym,
+          direction: evalObj.direction,
+          capital_usdt: CONFIG.capitalUsdt.toFixed(2),
+          latency_ms: CONFIG.latencyPenaltyMs,
+          t0_net_profit_usdt: evalObj.netProfitUsdt.toFixed(4),
+          t400_net_profit_usdt: t400Net.toFixed(4),
+          latency_slippage_usdt: slippageImpact.toFixed(4),
+          ioc_would_fill: iocWouldFill ? "SI" : "NO",
+          outcome,
+          cumulative_pnl_usdt: stats.cumulativePnlUsdt.toFixed(4),
+        });
+        if (recentTrades.length > 300) recentTrades.pop();
+
+        if (stats.cumulativePnlUsdt <= -Math.abs(CONFIG.maxDailyLossUsdt)) {
+          CONFIG.killSwitch = true;
+        }
+        persistState();
+        pendingBySymbol[sym] = false;
+      }, CONFIG.latencyPenaltyMs);
+    }
+
+    function connectBinance() {
+      const streams = SYMBOLS.map((s) => `${s.toLowerCase()}@depth20@100ms`).join("/");
+      const ws = new WebSocket(`wss://stream.binance.com:9443/stream?streams=${streams}`);
+      ws.onopen = () => { bnConnected = true; updateConnBadge(); };
+      ws.onmessage = (ev) => {
+        const msg = JSON.parse(ev.data);
+        const sym = (msg.stream || "").split("@")[0].toUpperCase();
+        if (books[sym] && msg.data && Array.isArray(msg.data.bids) && Array.isArray(msg.data.asks)) {
+          books[sym].binance.bids = msg.data.bids.map(([p, q]) => [Number(p), Number(q)]);
+          books[sym].binance.asks = msg.data.asks.map(([p, q]) => [Number(p), Number(q)]);
+          books[sym].binance.ts = Date.now();
+          books[sym].binance.ready = true;
+          evaluateAndSimulate(sym);
+        }
+      };
+      ws.onclose = () => {
+        bnConnected = false;
+        for (const s of SYMBOLS) books[s].binance.ready = false;
+        updateConnBadge();
+        setTimeout(connectBinance, 3000);
+      };
+    }
+
+    function applyBybitLevels(map, levels) {
+      for (const [pStr, qStr] of levels) {
+        const price = Number(pStr);
+        const qty = Number(qStr);
+        if (qty === 0) map.delete(price);
+        else map.set(price, qty);
+      }
+    }
+
+    function connectBybit() {
+      const topics = SYMBOLS.map((s) => `orderbook.50.${s}`);
+      const ws = new WebSocket("wss://stream.bybit.com/v5/public/spot");
+      let pingTimer = null;
+      ws.onopen = () => {
+        bbConnected = true;
+        updateConnBadge();
+        ws.send(JSON.stringify({ op: "subscribe", args: topics }));
+        pingTimer = setInterval(() => {
+          if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ op: "ping" }));
+        }, 20000);
+      };
+      ws.onmessage = (ev) => {
+        const msg = JSON.parse(ev.data);
+        if (!msg.topic || !msg.data) return;
+        const sym = msg.topic.split(".")[2];
+        if (!books[sym]) return;
+        const { b = [], a = [], u } = msg.data;
+        if (msg.type === "snapshot" || u === 1) {
+          books[sym].bybit.bidsMap.clear();
+          books[sym].bybit.asksMap.clear();
+          applyBybitLevels(books[sym].bybit.bidsMap, b);
+          applyBybitLevels(books[sym].bybit.asksMap, a);
+          books[sym].bybit.ready = true;
+        } else if (msg.type === "delta" && books[sym].bybit.ready) {
+          applyBybitLevels(books[sym].bybit.bidsMap, b);
+          applyBybitLevels(books[sym].bybit.asksMap, a);
+        }
+        books[sym].bybit.ts = Date.now();
+        evaluateAndSimulate(sym);
+      };
+      ws.onclose = () => {
+        clearInterval(pingTimer);
+        bbConnected = false;
+        for (const s of SYMBOLS) books[s].bybit.ready = false;
+        updateConnBadge();
+        setTimeout(connectBybit, 3000);
+      };
+    }
+
+    async function pollFundingRates() {
+      try {
+        const res = await fetch("https://fapi.binance.com/fapi/v1/premiumIndex");
+        if (!res.ok) return;
+        const list = await res.json();
+        for (const item of list) {
+          if (fundingRates[item.symbol]) {
+            fundingRates[item.symbol] = { rate: parseFloat(item.lastFundingRate), ts: Date.now() };
+          }
+        }
+      } catch (e) {}
+    }
+
+    function renderAll() {
+      document.getElementById("btnKill").textContent = CONFIG.killSwitch ? "Reactivar Sistema" : "Kill-Switch";
       const strip = document.getElementById("pairStrip");
-      strip.innerHTML = Object.entries(snap.markets).map(([sym, data]) => {
-        const sp = data.spread;
+      const evaluations = {};
+      for (const sym of SYMBOLS) evaluations[sym] = buildSymbolEvaluation(sym);
+
+      strip.innerHTML = SYMBOLS.map((sym) => {
+        const sp = evaluations[sym];
         const color = sp.status === "VERDE" ? "#10b981" : sp.status === "AMARILLO" ? "#f59e0b" : "#ef4444";
         return `
-          <button class="pair-pill ${sym === selectedSymbol ? "selected" : ""}" onclick="selectedSymbol='${sym}'; render(latestSnapshot);">
+          <button class="pair-pill ${sym === selectedSymbol ? "selected" : ""}" onclick="selectedSymbol='${sym}'; renderAll();">
             <div style="display:flex;justify-content:space-between;align-items:center;">
               <strong>${sym}</strong>
               <span style="color:${color};font-weight:800;font-size:0.78rem;">${sp.status}</span>
@@ -323,16 +734,13 @@
         `;
       }).join("");
 
-      const current = snap.markets[selectedSymbol];
-      if (!current) return;
-
-      const sp = current.spread;
+      const sp = evaluations[selectedSymbol];
       const box = document.getElementById("signalBox");
       const title = document.getElementById("verdictTitle");
       box.className = `signal-box signal-${sp.status}`;
       title.className = `verdict-title ${sp.status}-text`;
       title.textContent = `${selectedSymbol}: ${sp.verdict}`;
-      document.getElementById("signalSub").textContent = `Ruta: ${sp.direction} · Desfase libros: ${sp.skewMs} ms · ${snap.timestamp}`;
+      document.getElementById("signalSub").textContent = `Ruta: ${sp.direction} · Desfase libros: ${sp.skewMs} ms · ${new Date().toLocaleTimeString()}`;
 
       document.getElementById("mBuy").textContent = sp.buyVwap ? `${sp.buyExch} ($${fmtPrice(sp.buyVwap)})` : "—";
       document.getElementById("mSell").textContent = sp.sellVwap ? `${sp.sellExch} ($${fmtPrice(sp.sellVwap)})` : "—";
@@ -344,22 +752,20 @@
       document.getElementById("mGreenDur").textContent = `${gs.isActive ? gs.activeSec : (gs.lastDurationSec ?? 0)}s / ${gs.maxSec}s`;
       document.getElementById("whyList").innerHTML = sp.why.map((r) => `<li>${r}</li>`).join("");
 
-      const fRate = current.funding?.rate;
+      const fRate = fundingRates[selectedSymbol]?.rate;
       const fBox = document.getElementById("fundingBox");
       const fTitle = document.getElementById("fundingTitle");
       if (fRate !== null && fRate !== undefined && !Number.isNaN(fRate)) {
         const pct = fRate * 100;
-        const cap = snap.config.capitalUsdt;
-        const fee = snap.config.takerFeeBinance;
+        const cap = CONFIG.capitalUsdt;
+        const fee = CONFIG.takerFeeBinance;
         const cycleUsd = cap * Math.abs(fRate);
         const entryCost = cap * fee * 2 + cap * 0.0005;
         const cycles = cycleUsd > 0 ? entryCost / cycleUsd : Infinity;
-
         document.getElementById("fRate").textContent = `${pct >= 0 ? "+" : ""}${pct.toFixed(4)}%`;
         document.getElementById("fCycle").textContent = `$${cycleUsd.toFixed(4)}`;
         document.getElementById("fCost").textContent = `$${entryCost.toFixed(4)}`;
         document.getElementById("fBreakEven").textContent = Number.isFinite(cycles) ? `${cycles.toFixed(1)} ciclos` : "—";
-
         if (Math.abs(pct) >= 0.03 && cycles <= 4) {
           fBox.className = "signal-box signal-VERDE";
           fTitle.className = "verdict-title VERDE-text";
@@ -372,19 +778,18 @@
         document.getElementById("fundingSub").textContent = `Perpetuo ${selectedSymbol} · Ciclo cada 8 horas`;
       }
 
-      const st = snap.stats;
-      document.getElementById("aSignals").textContent = st.signalsDetected;
-      document.getElementById("aWinLoss").textContent = `${st.wins} / ${st.losses}`;
+      document.getElementById("aSignals").textContent = stats.signalsDetected;
+      document.getElementById("aWinLoss").textContent = `${stats.wins} / ${stats.losses}`;
       const pnlEl = document.getElementById("aPnl");
-      pnlEl.textContent = `$${st.cumulativePnlUsdt.toFixed(4)}`;
-      pnlEl.style.color = st.cumulativePnlUsdt >= 0 ? "#10b981" : "#ef4444";
-      document.getElementById("aMaxDd").textContent = `$${st.maxDrawdownUsdt.toFixed(4)}`;
+      pnlEl.textContent = `$${stats.cumulativePnlUsdt.toFixed(4)}`;
+      pnlEl.style.color = stats.cumulativePnlUsdt >= 0 ? "#10b981" : "#ef4444";
+      document.getElementById("aMaxDd").textContent = `$${stats.maxDrawdownUsdt.toFixed(4)}`;
 
       const tbody = document.getElementById("tradesBody");
-      if (snap.recentTrades.length === 0) {
+      if (recentTrades.length === 0) {
         tbody.innerHTML = `<tr><td colspan="8" style="color:var(--muted);">Aún no se han ejecutado simulaciones VERDE en esta sesión.</td></tr>`;
       } else {
-        tbody.innerHTML = snap.recentTrades.map((t) => `
+        tbody.innerHTML = recentTrades.slice(0, 40).map((t) => `
           <tr>
             <td>${t.hora}</td>
             <td><strong>${t.symbol}</strong></td>
@@ -399,28 +804,65 @@
       }
     }
 
-    function sendConfig() {
-      ws.send(JSON.stringify({
-        action: "update_config",
-        data: {
-          capitalUsdt: parseFloat(document.getElementById("inCapital").value) || 500,
-          minNetProfitUsdt: parseFloat(document.getElementById("inMinProfit").value) || 0.35,
-          takerFeeBinance: parseFloat(document.getElementById("inFeeBn").value) || 0.001,
-          takerFeeBybit: parseFloat(document.getElementById("inFeeBb").value) || 0.001,
-          latencyPenaltyMs: parseInt(document.getElementById("inLatency").value, 10) || 400,
-          maxDailyLossUsdt: parseFloat(document.getElementById("inMaxLoss").value) || 15,
-        },
-      }));
+    function saveConfig() {
+      CONFIG.capitalUsdt = parseFloat(document.getElementById("inCapital").value) || 500;
+      CONFIG.minNetProfitUsdt = parseFloat(document.getElementById("inMinProfit").value) || 0.35;
+      CONFIG.takerFeeBinance = parseFloat(document.getElementById("inFeeBn").value) || 0.001;
+      CONFIG.takerFeeBybit = parseFloat(document.getElementById("inFeeBb").value) || 0.001;
+      CONFIG.latencyPenaltyMs = parseInt(document.getElementById("inLatency").value, 10) || 400;
+      CONFIG.maxDailyLossUsdt = parseFloat(document.getElementById("inMaxLoss").value) || 15;
+      persistState();
+      renderAll();
     }
 
     function toggleKillSwitch() {
-      const next = latestSnapshot ? !latestSnapshot.config.killSwitch : true;
-      ws.send(JSON.stringify({ action: "update_config", data: { killSwitch: next } }));
+      CONFIG.killSwitch = !CONFIG.killSwitch;
+      persistState();
+      renderAll();
     }
 
     function resetStats() {
-      ws.send(JSON.stringify({ action: "reset_stats" }));
+      stats = {
+        signalsDetected: 0, executedCount: 0, wins: 0, losses: 0,
+        noLiquidity: 0, iocWouldReject: 0, cumulativePnlUsdt: 0, peakPnlUsdt: 0, maxDrawdownUsdt: 0,
+      };
+      CONFIG.killSwitch = false;
+      recentTrades = [];
+      for (const s of SYMBOLS) greenTrackers[s] = { startTime: null, lastDurationSec: null, durations: [] };
+      persistState();
+      renderAll();
     }
+
+    function triggerDownload(content, filename, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function downloadCsv() {
+      const headers = ["timestamp_detect_iso", "timestamp_exec_iso", "hora", "symbol", "direction", "capital_usdt", "latency_ms", "t0_net_profit_usdt", "t400_net_profit_usdt", "latency_slippage_usdt", "ioc_would_fill", "outcome", "cumulative_pnl_usdt"];
+      const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+      const rows = recentTrades.map((r) => headers.map((h) => esc(r[h])).join(","));
+      triggerDownload("\uFEFF" + [headers.join(","), ...rows].join("\n"), "shadow_trades.csv", "text/csv;charset=utf-8;");
+    }
+
+    function downloadJson() {
+      triggerDownload(JSON.stringify({ config: CONFIG, stats, recentTrades }, null, 2), "audit_report.json", "application/json");
+    }
+
+    loadPersistedState();
+    syncInputsFromConfig();
+    connectBinance();
+    connectBybit();
+    pollFundingRates();
+    setInterval(pollFundingRates, 10000);
+    setInterval(renderAll, 400);
   </script>
 </body>
 </html>
