@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Radar Arbitraje Pro — Cloudflare L2 + D1 Cloud</title>
+  <title>Radar Arbitraje Pro v2 — Oro (PAXG), Basis 1:1 y D1</title>
   <style>
     :root {
       --bg: #0b0f17;
@@ -15,26 +15,28 @@
       --yellow: #f59e0b;
       --red: #ef4444;
       --blue: #3b82f6;
+      --gold: #eab308;
     }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); padding: 18px; }
-    .container { max-width: 1180px; margin: 0 auto; display: grid; gap: 16px; }
+    .container { max-width: 1200px; margin: 0 auto; display: grid; gap: 16px; }
     .header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
     .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     button, select, input {
       background: var(--card); color: var(--text); border: 1px solid var(--border);
-      padding: 9px 13px; border-radius: 8px; font-size: 0.86rem;
+      padding: 9px 13px; border-radius: 8px; font-size: 0.85rem;
     }
     button { cursor: pointer; font-weight: 700; }
     .btn-active { background: var(--blue); border-color: var(--blue); color: #fff; }
     .btn-green { border-color: var(--green); color: var(--green); }
     .btn-red { background: var(--red); border-color: var(--red); color: #fff; }
-    .pair-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; }
+    .pair-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
     .pair-pill {
       background: var(--card); border: 1px solid var(--border); border-radius: 10px;
       padding: 12px; cursor: pointer; text-align: left; transition: 0.15s;
     }
     .pair-pill.selected { border-color: var(--blue); box-shadow: 0 0 0 1px var(--blue); }
+    .pair-pill.gold-pill { border-color: rgba(234, 179, 8, 0.45); }
     .signal-box {
       padding: 20px; border-radius: 14px; border: 2px solid var(--border);
       background: var(--card); transition: all 0.2s ease;
@@ -42,14 +44,14 @@
     .signal-VERDE { border-color: var(--green); box-shadow: 0 0 24px rgba(16, 185, 129, 0.22); }
     .signal-AMARILLO { border-color: var(--yellow); }
     .signal-ROJO { border-color: var(--red); }
-    .verdict-title { font-size: 1.4rem; font-weight: 800; margin: 0 0 6px 0; }
+    .verdict-title { font-size: 1.38rem; font-weight: 800; margin: 0 0 6px 0; }
     .VERDE-text { color: var(--green); }
     .AMARILLO-text { color: var(--yellow); }
     .ROJO-text { color: var(--red); }
     .grid-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
     .metric-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
-    .metric-label { font-size: 0.74rem; color: var(--muted); text-transform: uppercase; }
-    .metric-value { font-size: 1.25rem; font-weight: 700; margin-top: 6px; }
+    .metric-label { font-size: 0.73rem; color: var(--muted); text-transform: uppercase; }
+    .metric-value { font-size: 1.2rem; font-weight: 700; margin-top: 6px; }
     .panel { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px; }
     .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-top: 12px; }
     label { display: flex; flex-direction: column; font-size: 0.78rem; color: var(--muted); gap: 6px; }
@@ -61,20 +63,23 @@
     .tag-VERDE, .tag-GANANCIA_REAL { background: rgba(16, 185, 129, 0.2); color: var(--green); }
     .tag-AMARILLO { background: rgba(245, 158, 11, 0.2); color: var(--yellow); }
     .tag-ROJO, .tag-PERDIDA_POR_LATENCIA { background: rgba(239, 68, 68, 0.2); color: var(--red); }
+    .gold-badge { color: var(--gold); font-size: 0.72rem; font-weight: 800; }
+    small.helper { color: var(--muted); display: block; margin-top: 8px; font-size: 0.78rem; }
   </style>
 </head>
 <body>
   <div class="container">
     <div class="header">
       <div>
-        <h1 style="margin:0;font-size:1.3rem;">Radar Arbitraje Pro — L2 + Cloudflare D1</h1>
+        <h1 style="margin:0;font-size:1.3rem;">Radar Arbitraje Pro v2 — Oro (PAXG) + Basis 1:1 + D1</h1>
         <small style="color:var(--muted);" id="connBadge">Conectando a flujos L2...</small>
         <small style="color:var(--muted); display:block; margin-top:2px;" id="d1Badge">Base de datos D1: Verificando...</small>
       </div>
       <div class="toolbar">
+        <button id="btnWake" onclick="toggleWakeLock()">☀️ Pantalla Activa: OFF</button>
         <button id="btnSound" onclick="toggleSound()">🔇 Sonido: OFF</button>
-        <button class="btn-active" id="tabSpread" onclick="setTab('spread')">1. Arbitraje L2</button>
-        <button id="tabFunding" onclick="setTab('funding')">2. Funding Rate</button>
+        <button class="btn-active" id="tabSpread" onclick="setTab('spread')">1. Spot L2</button>
+        <button id="tabFunding" onclick="setTab('funding')">2. Basis + Funding (1:1)</button>
         <button id="tabAudit" onclick="setTab('audit')">3. Auditoría 400ms</button>
         <button class="btn-red" id="btnKill" onclick="toggleKillSwitch()">Kill-Switch</button>
       </div>
@@ -83,7 +88,13 @@
     <div class="pair-strip" id="pairStrip"></div>
 
     <div class="panel">
-      <strong>Parámetros de Riesgo y Simulación</strong>
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+        <strong>Parámetros de Riesgo y Comisiones Reales</strong>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button onclick="applyFeePreset('maker_taker')">Preset Maker + Taker (0.02% / 0.075%)</button>
+          <button onclick="applyFeePreset('taker_taker')">Preset Taker Estándar (0.10% / 0.10%)</button>
+        </div>
+      </div>
       <div class="controls">
         <label>Capital por Operación (USDT)
           <input type="number" id="inCapital" value="500" step="50" />
@@ -91,27 +102,32 @@
         <label>Ganancia Neta Mínima t0 (USDT)
           <input type="number" id="inMinProfit" value="0.35" step="0.05" />
         </label>
-        <label>Fee Binance (ej. 0.001 = 0.1%)
-          <input type="number" id="inFeeBn" value="0.001" step="0.0001" />
+        <label>Fee Compra (ej. 0.0002 = 0.02%)
+          <input type="number" id="inFeeBuy" value="0.0002" step="0.00005" />
         </label>
-        <label>Fee Bybit (ej. 0.001 = 0.1%)
-          <input type="number" id="inFeeBb" value="0.001" step="0.0001" />
+        <label>Fee Venta (ej. 0.00075 = 0.075%)
+          <input type="number" id="inFeeSell" value="0.00075" step="0.00005" />
         </label>
         <label>Penalización Latencia (ms)
           <input type="number" id="inLatency" value="400" step="50" />
         </label>
-        <label>Límite Pérdida Diaria (USDT)
-          <input type="number" id="inMaxLoss" value="15" step="1" />
+        <label>Límite Pérdida Diaria (2% = $10)
+          <input type="number" id="inMaxLoss" value="10" step="1" />
         </label>
       </div>
-      <div style="margin-top:12px; display:flex; gap:10px; flex-wrap:wrap;">
+      <div style="margin-top:12px; display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
         <button class="btn-active" onclick="saveConfig()">Guardar Parámetros</button>
         <button onclick="downloadCsv()">Descargar CSV (D1 Cloud)</button>
         <button onclick="downloadJson()">Descargar JSON Completo</button>
         <button onclick="resetStats()">Reiniciar Contadores</button>
+        <small style="color:var(--muted);" id="pauseSkipBadge">Muestras descartadas por pausa de pestaña: 0</small>
       </div>
+      <small class="helper">
+        Nota: Verifica tus comisiones reales (VIP / BNB) en tu cuenta de Binance y Bybit. Usar orden límite Maker reduce comisiones, pero asume riesgo de no llenado si el precio se mueve antes de ejecutarse.
+      </small>
     </div>
 
+    <!-- VISTA 1: ARBITRAJE SPOT L2 ENTRE EXCHANGES -->
     <div id="viewSpread" style="display:grid; gap:14px;">
       <div class="signal-box signal-AMARILLO" id="signalBox">
         <div class="verdict-title AMARILLO-text" id="verdictTitle">ESPERANDO DATOS L2...</div>
@@ -138,38 +154,48 @@
       </div>
 
       <div class="panel">
-        <strong>Diagnóstico Auditable (Por qué invertir o esperar):</strong>
+        <strong>Diagnóstico Auditable Spot L2 (Por qué entrar o esperar):</strong>
         <ul class="why-list" id="whyList">
           <li>Sincronizando flujos WebSocket directos...</li>
         </ul>
       </div>
     </div>
 
+    <!-- VISTA 2: ARBITRAJE BASIS (SPOT VS PERPETUO 1:1) + FUNDING RATE -->
     <div id="viewFunding" style="display:none; gap:14px;">
       <div class="signal-box signal-AMARILLO" id="fundingBox">
-        <div class="verdict-title AMARILLO-text" id="fundingTitle">LEYENDO FUNDING RATE...</div>
+        <div class="verdict-title AMARILLO-text" id="fundingTitle">LEYENDO BASIS Y FUNDING...</div>
         <div style="color:var(--muted);" id="fundingSub">—</div>
       </div>
+
       <div class="grid-metrics">
         <div class="metric-card">
-          <div class="metric-label">Tasa 8h Actual</div>
+          <div class="metric-label">Spot Ask vs. Perp Bid</div>
+          <div class="metric-value" id="fPrices">—</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Prima Basis Entrada (%)</div>
+          <div class="metric-value" id="fBasis">0.0000%</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Funding 8h (APR Est.)</div>
           <div class="metric-value" id="fRate">0.0000%</div>
         </div>
         <div class="metric-card">
-          <div class="metric-label">Ingreso Bruto por Ciclo (8h)</div>
-          <div class="metric-value" id="fCycle">$0.0000</div>
-        </div>
-        <div class="metric-card">
-          <div class="metric-label">Costo Ida + Vuelta</div>
-          <div class="metric-value" id="fCost">$0.0000</div>
-        </div>
-        <div class="metric-card">
-          <div class="metric-label">Ciclos para Cubrir Entrada</div>
+          <div class="metric-label">Ciclos 8h para Break-Even</div>
           <div class="metric-value" id="fBreakEven">—</div>
         </div>
       </div>
+
+      <div class="panel">
+        <strong>Diagnóstico Cash &amp; Carry (Compra Spot + Short 1x Perpetuo):</strong>
+        <ul class="why-list" id="fundingWhy">
+          <li>Consultando prima entre Spot y Futuros Perpetuos...</li>
+        </ul>
+      </div>
     </div>
 
+    <!-- VISTA 3: AUDITORÍA SHADOW BOT 400MS -->
     <div id="viewAudit" style="display:none; gap:14px;">
       <div class="grid-metrics">
         <div class="metric-card">
@@ -181,8 +207,12 @@
           <div class="metric-value" id="aWinLoss">0 / 0</div>
         </div>
         <div class="metric-card">
-          <div class="metric-label">PnL Simulado Acumulado</div>
+          <div class="metric-label">PnL Orden a Mercado</div>
           <div class="metric-value" id="aPnl">$0.0000</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">PnL Solo Órdenes IOC</div>
+          <div class="metric-value" id="aIocPnl">$0.0000</div>
         </div>
         <div class="metric-card">
           <div class="metric-label">Max Drawdown Simulado</div>
@@ -212,8 +242,18 @@
   </div>
 
   <script>
-    const SYMBOLS = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "XRPUSDT", "DOGEUSDT"];
-    const STORAGE_KEY = "radar_arbitraje_cf_v1";
+    // Oro físico tokenizado (PAXGUSDT) + 5 pares de mediana capitalización con mayor ineficiencia
+    const SYMBOLS = ["PAXGUSDT", "SUIUSDT", "AVAXUSDT", "NEARUSDT", "ARBUSDT", "LINKUSDT"];
+    const SYMBOL_LABELS = {
+      PAXGUSDT: "PAXGUSDT (ORO)",
+      SUIUSDT: "SUIUSDT",
+      AVAXUSDT: "AVAXUSDT",
+      NEARUSDT: "NEARUSDT",
+      ARBUSDT: "ARBUSDT",
+      LINKUSDT: "LINKUSDT",
+    };
+
+    const STORAGE_KEY = "radar_arbitraje_cf_v2";
 
     const BINANCE_ENDPOINTS = [
       "wss://data-stream.binance.vision/stream?streams=",
@@ -223,14 +263,14 @@
 
     let CONFIG = {
       capitalUsdt: 500.0,
-      takerFeeBinance: 0.001,
-      takerFeeBybit: 0.001,
+      feeBuy: 0.0002,            // 0.02% Maker límite (verificar en cuenta real)
+      feeSell: 0.00075,          // 0.075% Taker con BNB/VIP (verificar en cuenta real)
       minNetProfitUsdt: 0.35,
       minLiquidityMultiplier: 3.0,
       maxBookSkewMs: 450,
       latencyPenaltyMs: 400,
       cooldownMs: 3000,
-      maxDailyLossUsdt: 15.0,
+      maxDailyLossUsdt: 10.0,    // Corregido al 2% de $500
       killSwitch: false,
     };
 
@@ -244,12 +284,14 @@
       cumulativePnlUsdt: 0,
       peakPnlUsdt: 0,
       maxDrawdownUsdt: 0,
+      browserPausedSkipped: 0,
     };
 
     let recentTrades = [];
     let d1Connected = false;
+    let wakeLock = null;
     const books = {};
-    const fundingRates = {};
+    const perpMarket = {};
     const greenTrackers = {};
     const lastSignalBySymbol = {};
     const pendingBySymbol = {};
@@ -259,13 +301,13 @@
         binance: { bids: [], asks: [], ts: 0, ready: false },
         bybit: { bidsMap: new Map(), asksMap: new Map(), ts: 0, ready: false },
       };
-      fundingRates[sym] = { rate: null, source: "", ts: 0 };
+      perpMarket[sym] = { rate: null, perpBid: null, perpAsk: null, markPrice: null, source: "", ts: 0 };
       greenTrackers[sym] = { startTime: null, lastDurationSec: null, durations: [] };
       lastSignalBySymbol[sym] = 0;
       pendingBySymbol[sym] = false;
     }
 
-    let selectedSymbol = "SOLUSDT";
+    let selectedSymbol = "PAXGUSDT";
     let activeTab = "spread";
     let soundOn = false;
     let audioCtx = null;
@@ -291,6 +333,44 @@
           recentTrades: recentTrades.slice(0, 300),
         }));
       } catch (e) {}
+    }
+
+    async function toggleWakeLock() {
+      const btn = document.getElementById("btnWake");
+      if (!("wakeLock" in navigator)) {
+        alert("Tu navegador no soporta WakeLock API. Mantén esta ventana visible mientras auditas.");
+        return;
+      }
+      try {
+        if (wakeLock) {
+          await wakeLock.release();
+          wakeLock = null;
+          btn.className = "";
+          btn.textContent = "☀️ Pantalla Activa: OFF";
+        } else {
+          wakeLock = await navigator.wakeLock.request("screen");
+          btn.className = "btn-green";
+          btn.textContent = "☀️ Pantalla Activa: ON";
+          wakeLock.addEventListener("release", () => {
+            wakeLock = null;
+            btn.className = "";
+            btn.textContent = "☀️ Pantalla Activa: OFF";
+          });
+        }
+      } catch (e) {
+        alert("No se pudo activar WakeLock: " + e.message);
+      }
+    }
+
+    function applyFeePreset(type) {
+      if (type === "maker_taker") {
+        document.getElementById("inFeeBuy").value = "0.0002";
+        document.getElementById("inFeeSell").value = "0.00075";
+      } else {
+        document.getElementById("inFeeBuy").value = "0.001";
+        document.getElementById("inFeeSell").value = "0.001";
+      }
+      saveConfig();
     }
 
     async function loadCloudD1() {
@@ -336,8 +416,8 @@
     function syncInputsFromConfig() {
       document.getElementById("inCapital").value = CONFIG.capitalUsdt;
       document.getElementById("inMinProfit").value = CONFIG.minNetProfitUsdt;
-      document.getElementById("inFeeBn").value = CONFIG.takerFeeBinance;
-      document.getElementById("inFeeBb").value = CONFIG.takerFeeBybit;
+      document.getElementById("inFeeBuy").value = CONFIG.feeBuy;
+      document.getElementById("inFeeSell").value = CONFIG.feeSell;
       document.getElementById("inLatency").value = CONFIG.latencyPenaltyMs;
       document.getElementById("inMaxLoss").value = CONFIG.maxDailyLossUsdt;
     }
@@ -345,7 +425,7 @@
     function updateConnBadge() {
       const badge = document.getElementById("connBadge");
       if (bnConnected && bbConnected) {
-        badge.textContent = "EN VIVO · BINANCE L2 + BYBIT L2 CONECTADOS";
+        badge.textContent = "EN VIVO · BINANCE L2 + BYBIT L2 + PERPETUOS CONECTADOS";
         badge.style.color = "#10b981";
       } else {
         badge.textContent = `Conectando... (Binance: ${bnConnected ? "OK" : "..."} | Bybit: ${bbConnected ? "OK" : "..."})`;
@@ -398,10 +478,10 @@
     }
 
     function fmtPrice(v) {
-      if (!v) return "—";
+      if (!v || !Number.isFinite(v)) return "—";
       if (v >= 100) return v.toFixed(2);
       if (v >= 1) return v.toFixed(4);
-      return v.toFixed(6);
+      return v.toFixed(5);
     }
 
     function getSortedBybitBook(sym) {
@@ -529,17 +609,21 @@
 
       if (!bn.ready || !bb.ready || bb.bids.length === 0 || bb.asks.length === 0) {
         updateGreenTracker(sym, false);
+        const missing = !bn.ready ? "Binance Spot" : "Bybit Spot";
         return {
-          symbol: sym, status: "AMARILLO", verdict: "SINCRONIZANDO LIBROS L2...",
+          symbol: sym, status: "AMARILLO", verdict: `ESPERANDO LIBRO L2 (${missing})`,
           direction: "Binance - Bybit", buyVwap: 0, sellVwap: 0, grossSpreadPct: 0, feesUsdt: 0, netProfitUsdt: 0, skewMs: 0,
           greenStats: getSymbolGreenStats(sym),
-          why: ["Esperando instantáneas completas de profundidad L2 en Binance y Bybit."],
+          why: [
+            `Esperando instantáneas completas de profundidad L2 en ${missing}.`,
+            sym === "PAXGUSDT" ? "Si solo tienes Binance Spot + Perpetuo para Oro (PAXG), revisa la pestaña 2 (Basis + Funding 1:1)." : "Verificando sincronización entre ambos exchanges."
+          ],
         };
       }
 
       const skewMs = Math.abs(bn.ts - bb.ts);
-      const d1 = evaluateDirection("Binance", bn, CONFIG.takerFeeBinance, "Bybit", bb, CONFIG.takerFeeBybit);
-      const d2 = evaluateDirection("Bybit", bb, CONFIG.takerFeeBybit, "Binance", bn, CONFIG.takerFeeBinance);
+      const d1 = evaluateDirection("Binance", bn, CONFIG.feeBuy, "Bybit", bb, CONFIG.feeSell);
+      const d2 = evaluateDirection("Bybit", bb, CONFIG.feeBuy, "Binance", bn, CONFIG.feeSell);
       const candidates = [d1, d2].filter(Boolean).sort((a, b) => b.netProfitUsdt - a.netProfitUsdt);
 
       if (candidates.length === 0) {
@@ -575,7 +659,7 @@
         );
       } else {
         reasonsPass.push(
-          `Ventaja neta en t0: +${best.netProfitUsdt.toFixed(4)} USDT tras descontar $${best.feesUsdt.toFixed(4)} de comisiones.`
+          `Ventaja neta en t0: +$${best.netProfitUsdt.toFixed(4)} tras descontar $${best.feesUsdt.toFixed(4)} de comisiones (${((CONFIG.feeBuy + CONFIG.feeSell) * 100).toFixed(3)}% combinado).`
         );
       }
 
@@ -608,20 +692,33 @@
 
       pendingBySymbol[sym] = true;
       lastSignalBySymbol[sym] = now;
-      stats.signalsDetected += 1;
       playChime();
 
       const detectIso = new Date(now).toISOString();
+      const scheduledAt = now;
+
       setTimeout(() => {
+        const actualDelayMs = Date.now() - scheduledAt;
+        // Filtro anti-congelamiento: si el navegador pausó la pestaña y distorsionó los 400ms, descartamos la muestra
+        if (actualDelayMs > CONFIG.latencyPenaltyMs + 350) {
+          stats.browserPausedSkipped += 1;
+          persistLocalState();
+          pendingBySymbol[sym] = false;
+          return;
+        }
+
+        stats.signalsDetected += 1;
         const execIso = new Date().toISOString();
         const bnNow = books[sym].binance;
         const bbNow = getSortedBybitBook(sym);
         const buyBookNow = evalObj.buyExch === "Binance" ? bnNow : bbNow;
         const sellBookNow = evalObj.sellExch === "Binance" ? bnNow : bbNow;
-        const buyFee = evalObj.buyExch === "Binance" ? CONFIG.takerFeeBinance : CONFIG.takerFeeBybit;
-        const sellFee = evalObj.sellExch === "Binance" ? CONFIG.takerFeeBinance : CONFIG.takerFeeBybit;
 
-        const execSim = evaluateDirection(evalObj.buyExch, buyBookNow, buyFee, evalObj.sellExch, sellBookNow, sellFee);
+        const execSim = evaluateDirection(
+          evalObj.buyExch, buyBookNow, CONFIG.feeBuy,
+          evalObj.sellExch, sellBookNow, CONFIG.feeSell
+        );
+
         let outcome = "SIN_LIQUIDEZ_EN_EJECUCION";
         let t400Net = 0;
         let slippageImpact = 0;
@@ -657,7 +754,7 @@
           symbol: sym,
           direction: evalObj.direction,
           capital_usdt: Number(CONFIG.capitalUsdt.toFixed(2)),
-          latency_ms: CONFIG.latencyPenaltyMs,
+          latency_ms: actualDelayMs,
           t0_net_profit_usdt: Number(evalObj.netProfitUsdt.toFixed(4)),
           t400_net_profit_usdt: Number(t400Net.toFixed(4)),
           latency_slippage_usdt: Number(slippageImpact.toFixed(4)),
@@ -695,9 +792,7 @@
           evaluateAndSimulate(sym);
         }
       };
-      ws.onerror = () => {
-        ws.close();
-      };
+      ws.onerror = () => ws.close();
       ws.onclose = () => {
         bnConnected = false;
         for (const s of SYMBOLS) books[s].binance.ready = false;
@@ -717,13 +812,15 @@
     }
 
     function connectBybit() {
-      const topics = SYMBOLS.map((s) => `orderbook.50.${s}`);
       const ws = new WebSocket("wss://stream.bybit.com/v5/public/spot");
       let pingTimer = null;
       ws.onopen = () => {
         bbConnected = true;
         updateConnBadge();
-        ws.send(JSON.stringify({ op: "subscribe", args: topics }));
+        // Suscripción individual por par para evitar que un símbolo no listado bloquee el lote
+        for (const sym of SYMBOLS) {
+          ws.send(JSON.stringify({ op: "subscribe", args: [`orderbook.50.${sym}`] }));
+        }
         pingTimer = setInterval(() => {
           if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ op: "ping" }));
         }, 20000);
@@ -756,35 +853,47 @@
       };
     }
 
-    async function pollFundingRates() {
-      let loadedFromBinance = false;
+    async function pollPerpBasisAndFunding() {
+      let loadedBinance = false;
       try {
-        const res = await fetch("https://fapi.binance.com/fapi/v1/premiumIndex");
-        if (res.ok) {
-          const list = await res.json();
-          for (const item of list) {
-            if (fundingRates[item.symbol]) {
-              fundingRates[item.symbol] = {
+        const [premRes, bookRes] = await Promise.all([
+          fetch("https://fapi.binance.com/fapi/v1/premiumIndex"),
+          fetch("https://fapi.binance.com/fapi/v1/ticker/bookTicker")
+        ]);
+        if (premRes.ok && bookRes.ok) {
+          const premList = await premRes.json();
+          const bookList = await bookRes.json();
+          const bookMap = new Map(bookList.map((b) => [b.symbol, b]));
+          for (const item of premList) {
+            if (perpMarket[item.symbol]) {
+              const bk = bookMap.get(item.symbol);
+              perpMarket[item.symbol] = {
                 rate: parseFloat(item.lastFundingRate),
+                markPrice: parseFloat(item.markPrice),
+                perpBid: bk ? parseFloat(bk.bidPrice) : parseFloat(item.markPrice),
+                perpAsk: bk ? parseFloat(bk.askPrice) : parseFloat(item.markPrice),
                 source: "Binance Futures",
                 ts: Date.now()
               };
-              loadedFromBinance = true;
+              loadedBinance = true;
             }
           }
         }
       } catch (e) {}
 
-      if (!loadedFromBinance) {
+      if (!loadedBinance) {
         try {
           const resBb = await fetch("https://api.bybit.com/v5/market/tickers?category=linear");
           if (resBb.ok) {
             const dataBb = await resBb.json();
             const listBb = dataBb?.result?.list || [];
             for (const item of listBb) {
-              if (fundingRates[item.symbol] && item.fundingRate !== undefined) {
-                fundingRates[item.symbol] = {
+              if (perpMarket[item.symbol] && item.fundingRate !== undefined) {
+                perpMarket[item.symbol] = {
                   rate: parseFloat(item.fundingRate),
+                  markPrice: parseFloat(item.markPrice),
+                  perpBid: parseFloat(item.bid1Price || item.markPrice),
+                  perpAsk: parseFloat(item.ask1Price || item.markPrice),
                   source: "Bybit Linear",
                   ts: Date.now()
                 };
@@ -795,8 +904,84 @@
       }
     }
 
+    function renderBasisPanel() {
+      const sym = selectedSymbol;
+      const pInfo = perpMarket[sym];
+      const bnSpot = books[sym].binance;
+      const spotAsk = bnSpot.ready && bnSpot.asks.length > 0 ? bnSpot.asks[0][0] : null;
+      const fBox = document.getElementById("fundingBox");
+      const fTitle = document.getElementById("fundingTitle");
+      const fWhy = document.getElementById("fundingWhy");
+
+      if (!pInfo || pInfo.rate === null || !pInfo.perpBid || !spotAsk) {
+        fBox.className = "signal-box signal-AMARILLO";
+        fTitle.className = "verdict-title AMARILLO-text";
+        fTitle.textContent = `${SYMBOL_LABELS[sym]}: SINCRONIZANDO SPOT Y PERPETUO...`;
+        document.getElementById("fPrices").textContent = "—";
+        document.getElementById("fBasis").textContent = "0.0000%";
+        document.getElementById("fRate").textContent = "0.0000%";
+        document.getElementById("fBreakEven").textContent = "—";
+        fWhy.innerHTML = "<li>Esperando cotización Spot L2 y libro del contrato Perpetuo...</li>";
+        return;
+      }
+
+      const cap = CONFIG.capitalUsdt;
+      const basisPct = ((pInfo.perpBid - spotAsk) / spotAsk) * 100;
+      const ratePct = pInfo.rate * 100;
+      const aprEst = ratePct * 3 * 365;
+
+      // 4 patas completas (abrir Spot + abrir Short Perp + cerrar ambos)
+      const roundTripCostUsd = cap * (CONFIG.feeBuy + CONFIG.feeSell) * 2;
+      const basisUsd = cap * (basisPct / 100);
+      const cycleUsd = cap * pInfo.rate; // Positivo = cobras cada 8h en Long Spot + Short 1x Perp
+      const netCostAfterBasis = Math.max(0, roundTripCostUsd - Math.max(0, basisUsd));
+      const cyclesNeeded = cycleUsd > 0 ? (netCostAfterBasis / cycleUsd) : Infinity;
+
+      document.getElementById("fPrices").textContent = `$${fmtPrice(spotAsk)} / $${fmtPrice(pInfo.perpBid)}`;
+      const basisEl = document.getElementById("fBasis");
+      basisEl.textContent = `${basisPct >= 0 ? "+" : ""}${basisPct.toFixed(4)}% ($${basisUsd.toFixed(2)})`;
+      basisEl.style.color = basisPct >= 0.08 ? "#10b981" : basisPct < 0 ? "#ef4444" : "#e2e8f0";
+
+      const rateEl = document.getElementById("fRate");
+      rateEl.textContent = `${ratePct >= 0 ? "+" : ""}${ratePct.toFixed(4)}% (${aprEst.toFixed(1)}% APR)`;
+      rateEl.style.color = ratePct >= 0.025 ? "#10b981" : ratePct < 0 ? "#ef4444" : "#e2e8f0";
+
+      document.getElementById("fBreakEven").textContent =
+        Number.isFinite(cyclesNeeded) ? `${cyclesNeeded.toFixed(1)} ciclos` : "No cubre";
+
+      document.getElementById("fundingSub").textContent =
+        `${SYMBOL_LABELS[sym]} · Spot (Binance) vs. ${pInfo.source} · Costo estimado 4 patas: $${roundTripCostUsd.toFixed(2)}`;
+
+      const reasons = [];
+      if (ratePct <= 0) {
+        fBox.className = "signal-box signal-ROJO";
+        fTitle.className = "verdict-title ROJO-text";
+        fTitle.textContent = `${SYMBOL_LABELS[sym]}: ROJO — FUNDING NEGATIVO (NO ABRIR CASH & CARRY)`;
+        reasons.push(`El Funding Rate es negativo (${ratePct.toFixed(4)}%). En una cobertura Long Spot + Short 1x Perp tendrías que pagar ~$${Math.abs(cycleUsd).toFixed(3)} cada 8h en vez de cobrar.`);
+        reasons.push(`La prima Basis actual es ${basisPct.toFixed(4)}%. Espera a que el mercado vuelva a prima positiva.`);
+      } else if ((ratePct >= 0.025 || basisPct >= 0.12) && cyclesNeeded <= 4) {
+        fBox.className = "signal-box signal-VERDE";
+        fTitle.className = "verdict-title VERDE-text";
+        fTitle.textContent = `${SYMBOL_LABELS[sym]}: VERDE — VENTANA BASIS + FUNDING FAVORABLE`;
+        reasons.push(`Prima inicial positiva de ${basisPct.toFixed(4)}% (~$${basisUsd.toFixed(2)}) más cobro estimado de +$${cycleUsd.toFixed(3)} cada 8h (${aprEst.toFixed(1)}% APR si la tasa se mantiene).`);
+        reasons.push(`Con tus comisiones configuradas ($${roundTripCostUsd.toFixed(2)} ida y vuelta), recuperas costos en ~${cyclesNeeded.toFixed(1)} ciclos de 8h.`);
+        reasons.push("Ejecución sugerida: Compra Spot y Short 1x sin apalancamiento extra en la misma cuenta para mantener cobertura delta-neutral y vigilar el margen ante subidas fuertes.");
+      } else {
+        fBox.className = "signal-box signal-AMARILLO";
+        fTitle.className = "verdict-title AMARILLO-text";
+        fTitle.textContent = `${SYMBOL_LABELS[sym]}: AMARILLO — TASA POSITIVA PERO RECUPERACIÓN LENTA`;
+        reasons.push(`Funding positivo (+${ratePct.toFixed(4)}%, ~$${cycleUsd.toFixed(3)}/8h) y Basis de ${basisPct.toFixed(4)}%.`);
+        reasons.push(`Tardaría ~${Number.isFinite(cyclesNeeded) ? cyclesNeeded.toFixed(1) : "muchos"} ciclos de 8h en cubrir las 4 comisiones ($${roundTripCostUsd.toFixed(2)}); la tasa podría caer antes de compensar la entrada.`);
+      }
+
+      fWhy.innerHTML = reasons.map((r) => `<li>${r}</li>`).join("");
+    }
+
     function renderAll() {
       document.getElementById("btnKill").textContent = CONFIG.killSwitch ? "Reactivar Sistema" : "Kill-Switch";
+      document.getElementById("pauseSkipBadge").textContent =
+        `Muestras descartadas por pausa de pestaña: ${stats.browserPausedSkipped || 0}`;
+
       const strip = document.getElementById("pairStrip");
       const evaluations = {};
       for (const sym of SYMBOLS) evaluations[sym] = buildSymbolEvaluation(sym);
@@ -804,13 +989,14 @@
       strip.innerHTML = SYMBOLS.map((sym) => {
         const sp = evaluations[sym];
         const color = sp.status === "VERDE" ? "#10b981" : sp.status === "AMARILLO" ? "#f59e0b" : "#ef4444";
+        const isGold = sym === "PAXGUSDT";
         return `
-          <button class="pair-pill ${sym === selectedSymbol ? "selected" : ""}" onclick="selectedSymbol='${sym}'; renderAll();">
+          <button class="pair-pill ${sym === selectedSymbol ? "selected" : ""} ${isGold ? "gold-pill" : ""}" onclick="selectedSymbol='${sym}'; renderAll();">
             <div style="display:flex;justify-content:space-between;align-items:center;">
-              <strong>${sym}</strong>
+              <strong>${sym} ${isGold ? '<span class="gold-badge">ORO</span>' : ""}</strong>
               <span style="color:${color};font-weight:800;font-size:0.78rem;">${sp.status}</span>
             </div>
-            <div style="font-size:0.82rem;color:var(--muted);margin-top:4px;">
+            <div style="font-size:0.8rem;color:var(--muted);margin-top:4px;">
               Neto t0: $${sp.netProfitUsdt.toFixed(3)} · Max: ${sp.greenStats.maxSec}s
             </div>
           </button>
@@ -822,7 +1008,7 @@
       const title = document.getElementById("verdictTitle");
       box.className = `signal-box signal-${sp.status}`;
       title.className = `verdict-title ${sp.status}-text`;
-      title.textContent = `${selectedSymbol}: ${sp.verdict}`;
+      title.textContent = `${SYMBOL_LABELS[selectedSymbol]}: ${sp.verdict}`;
       document.getElementById("signalSub").textContent = `Ruta: ${sp.direction} · Desfase libros: ${sp.skewMs} ms · ${new Date().toLocaleTimeString()}`;
 
       document.getElementById("mBuy").textContent = sp.buyVwap ? `${sp.buyExch} ($${fmtPrice(sp.buyVwap)})` : "—";
@@ -835,38 +1021,22 @@
       document.getElementById("mGreenDur").textContent = `${gs.isActive ? gs.activeSec : (gs.lastDurationSec ?? 0)}s / ${gs.maxSec}s`;
       document.getElementById("whyList").innerHTML = sp.why.map((r) => `<li>${r}</li>`).join("");
 
-      const fInfo = fundingRates[selectedSymbol];
-      const fRate = fInfo?.rate;
-      const fBox = document.getElementById("fundingBox");
-      const fTitle = document.getElementById("fundingTitle");
-      if (fRate !== null && fRate !== undefined && !Number.isNaN(fRate)) {
-        const pct = fRate * 100;
-        const cap = CONFIG.capitalUsdt;
-        const fee = CONFIG.takerFeeBinance;
-        const cycleUsd = cap * Math.abs(fRate);
-        const entryCost = cap * fee * 2 + cap * 0.0005;
-        const cycles = cycleUsd > 0 ? entryCost / cycleUsd : Infinity;
-        document.getElementById("fRate").textContent = `${pct >= 0 ? "+" : ""}${pct.toFixed(4)}%`;
-        document.getElementById("fCycle").textContent = `$${cycleUsd.toFixed(4)}`;
-        document.getElementById("fCost").textContent = `$${entryCost.toFixed(4)}`;
-        document.getElementById("fBreakEven").textContent = Number.isFinite(cycles) ? `${cycles.toFixed(1)} ciclos` : "—";
-        if (Math.abs(pct) >= 0.03 && cycles <= 4) {
-          fBox.className = "signal-box signal-VERDE";
-          fTitle.className = "verdict-title VERDE-text";
-          fTitle.textContent = `${selectedSymbol}: VERDE — FUNDING RELEVANTE`;
-        } else {
-          fBox.className = "signal-box signal-AMARILLO";
-          fTitle.className = "verdict-title AMARILLO-text";
-          fTitle.textContent = `${selectedSymbol}: AMARILLO / NEUTRO — FUNDING BAJO O MODERADO`;
-        }
-        document.getElementById("fundingSub").textContent = `Perpetuo ${selectedSymbol} (${fInfo.source || "Mercado"}) · Ciclo cada 8 horas`;
-      }
+      renderBasisPanel();
 
       document.getElementById("aSignals").textContent = stats.signalsDetected;
       document.getElementById("aWinLoss").textContent = `${stats.wins} / ${stats.losses}`;
       const pnlEl = document.getElementById("aPnl");
       pnlEl.textContent = `$${stats.cumulativePnlUsdt.toFixed(4)}`;
       pnlEl.style.color = stats.cumulativePnlUsdt >= 0 ? "#10b981" : "#ef4444";
+
+      const iocPnl = recentTrades.reduce(
+        (acc, t) => acc + (t.ioc_would_fill === "SI" ? Number(t.t400_net_profit_usdt || 0) : 0),
+        0
+      );
+      const iocEl = document.getElementById("aIocPnl");
+      iocEl.textContent = `$${iocPnl.toFixed(4)}`;
+      iocEl.style.color = iocPnl >= 0 ? "#10b981" : "#ef4444";
+
       document.getElementById("aMaxDd").textContent = `$${stats.maxDrawdownUsdt.toFixed(4)}`;
 
       const tbody = document.getElementById("tradesBody");
@@ -891,10 +1061,10 @@
     function saveConfig() {
       CONFIG.capitalUsdt = parseFloat(document.getElementById("inCapital").value) || 500;
       CONFIG.minNetProfitUsdt = parseFloat(document.getElementById("inMinProfit").value) || 0.35;
-      CONFIG.takerFeeBinance = parseFloat(document.getElementById("inFeeBn").value) || 0.001;
-      CONFIG.takerFeeBybit = parseFloat(document.getElementById("inFeeBb").value) || 0.001;
+      CONFIG.feeBuy = Math.max(0, parseFloat(document.getElementById("inFeeBuy").value) || 0);
+      CONFIG.feeSell = Math.max(0, parseFloat(document.getElementById("inFeeSell").value) || 0);
       CONFIG.latencyPenaltyMs = parseInt(document.getElementById("inLatency").value, 10) || 400;
-      CONFIG.maxDailyLossUsdt = parseFloat(document.getElementById("inMaxLoss").value) || 15;
+      CONFIG.maxDailyLossUsdt = parseFloat(document.getElementById("inMaxLoss").value) || 10;
       persistLocalState();
       renderAll();
     }
@@ -909,7 +1079,7 @@
       if (!confirm("¿Seguro que deseas borrar todas las simulaciones guardadas en D1 y reiniciar los contadores?")) return;
       stats = {
         signalsDetected: 0, executedCount: 0, wins: 0, losses: 0,
-        noLiquidity: 0, iocWouldReject: 0, cumulativePnlUsdt: 0, peakPnlUsdt: 0, maxDrawdownUsdt: 0,
+        noLiquidity: 0, iocWouldReject: 0, cumulativePnlUsdt: 0, peakPnlUsdt: 0, maxDrawdownUsdt: 0, browserPausedSkipped: 0,
       };
       CONFIG.killSwitch = false;
       recentTrades = [];
@@ -954,8 +1124,8 @@
     loadCloudD1();
     connectBinance();
     connectBybit();
-    pollFundingRates();
-    setInterval(pollFundingRates, 10000);
+    pollPerpBasisAndFunding();
+    setInterval(pollPerpBasisAndFunding, 8000);
     setInterval(renderAll, 400);
   </script>
 </body>
