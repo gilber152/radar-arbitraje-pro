@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Asistente de Oro Pro — 5 Filtros de Efectividad</title>
+  <title>Asistente de Oro Pro — Sincronizado por Onzas con IQ Option</title>
   <style>
     :root {
       --bg: #0b0f17;
@@ -61,7 +61,6 @@
 
     .tf-group { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
 
-    /* BARRA DE HORARIO Y DISCIPLINA DIARIA */
     .session-bar {
       display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
       background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 11px 16px;
@@ -71,7 +70,6 @@
       background: rgba(239, 68, 68, 0.18); border: 1px solid var(--red); color: #fecaca;
     }
 
-    /* RESUMEN RÁPIDO 4 TIEMPOS */
     .mtf-panel {
       background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px;
     }
@@ -117,6 +115,17 @@
     .metric-value { font-size: 1.1rem; font-weight: 800; margin-top: 6px; }
     .metric-sub { font-size: 0.78rem; color: var(--muted); margin-top: 4px; line-height: 1.4; }
 
+    /* ESPEJO LIVE DE IQ OPTION (MARGEN, VALOR PUNTO, SPREAD) */
+    .iq-mirror-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px;
+      margin-top: 12px; padding: 12px; border-radius: 10px;
+      background: rgba(234, 179, 8, 0.06); border: 1px solid rgba(234, 179, 8, 0.28);
+    }
+    .iq-mirror-item { display: flex; flex-direction: column; gap: 3px; }
+    .iq-mirror-label { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; font-weight: 700; }
+    .iq-mirror-val { font-size: 1.14rem; font-weight: 900; color: #fef08a; }
+    .iq-mirror-sub { font-size: 0.75rem; color: var(--muted); }
+
     .meter-track {
       height: 8px; border-radius: 99px; margin-top: 8px; position: relative;
       background: linear-gradient(90deg, #10b981 0%, #3b82f6 50%, #ef4444 100%);
@@ -159,6 +168,12 @@
     .ab-profit { background: rgba(16, 185, 129, 0.22); color: #a7f3d0; border: 1px solid var(--green); }
     .ab-danger { background: rgba(239, 68, 68, 0.24); color: #fecaca; border: 1px solid var(--red); }
 
+    .copy-levels-bar {
+      margin-top: 12px; padding: 10px 14px; border-radius: 10px;
+      background: rgba(59, 130, 246, 0.12); border: 1px solid rgba(59, 130, 246, 0.35);
+      display: flex; gap: 16px; flex-wrap: wrap; align-items: center; font-size: 0.85rem; color: #dbeafe;
+    }
+
     .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px; margin-top: 12px; }
     label { display: flex; flex-direction: column; font-size: 0.79rem; color: var(--muted); gap: 6px; }
 
@@ -188,7 +203,7 @@
     <!-- CABECERA -->
     <div class="header">
       <div>
-        <h1 style="margin:0;font-size:1.32rem;">Asistente de Oro Pro — 5 Filtros de Efectividad</h1>
+        <h1 style="margin:0;font-size:1.32rem;">Asistente de Oro Pro — Sincronizado con IQ Option</h1>
         <small style="color:var(--muted);" id="connBadge">Conectando al precio del Oro...</small>
         <small style="color:var(--muted); display:block; margin-top:2px;" id="d1Badge">Registro en la nube: Verificando...</small>
       </div>
@@ -260,7 +275,7 @@
         </div>
       </div>
 
-      <!-- SEMÁFORO PRINCIPAL DE ENTRADA (VELA CERRADA + 5 FILTROS) -->
+      <!-- SEMÁFORO PRINCIPAL DE ENTRADA -->
       <div class="signal-box signal-ESPERAR" id="signalBox">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
           <div>
@@ -303,45 +318,70 @@
         </div>
       </div>
 
-      <!-- MODO "ESTOY DENTRO" + SIMULADOR DE MONTO + META 1 A 1.5 -->
+      <!-- SINCRONIZACIÓN EXACTA CON IQ OPTION (ONZAS + APALAN. + SPREAD) -->
       <div class="trade-box" id="tradeBox">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:8px;">
           <div>
-            <strong style="font-size:1.06rem;">Tu Inversión en IQ Option, Meta 1 a 1.5 y Escudo Positivo</strong>
+            <strong style="font-size:1.06rem;">Sincronizado con IQ Option (Cantidad en Onzas, Margen y Escudo Positivo)</strong>
             <small style="color:var(--muted); display:block; margin-top:2px;">
-              Por cada $1 que arriesgas, busca al menos $1.50 de ganancia para ganar a largo plazo sin necesitar acertar siempre.
+              Copia exactamente los 3 datos de la columna derecha de IQ Option: <strong>Cantidad (onzas)</strong>, <strong>Apalan.</strong> y <strong>Spread</strong>.
             </small>
           </div>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
-            <button class="btn-chip" onclick="setMultPreset(20)">x20</button>
-            <button class="btn-chip" onclick="setMultPreset(50)">x50</button>
-            <button class="btn-chip" onclick="setMultPreset(100)">x100</button>
-            <button class="btn-chip" onclick="setMultPreset(200)">x200</button>
-            <button class="btn-gold" onclick="autoTuneRisk()">✨ Ajustar al ritmo del oro (1 a 1.5)</button>
+            <button class="btn-chip" onclick="setOuncesPreset(1)">1 oz</button>
+            <button class="btn-chip" onclick="setOuncesPreset(2)">2 oz</button>
+            <button class="btn-chip" onclick="setOuncesPreset(5)">5 oz</button>
+            <button class="btn-chip" onclick="setOuncesPreset(10)">10 oz</button>
+            <button class="btn-chip" onclick="setOuncesPreset(20)">20 oz</button>
+            <button class="btn-gold" onclick="autoTuneRisk()">✨ Ajustar al ritmo del oro</button>
+          </div>
+        </div>
+
+        <!-- ESPEJO EN VIVO DE LOS VALORES DE IQ OPTION -->
+        <div class="iq-mirror-grid">
+          <div class="iq-mirror-item">
+            <span class="iq-mirror-label">Margen Estimado IQ Option</span>
+            <span class="iq-mirror-val" id="iqMarginVal">$0.00</span>
+            <span class="iq-mirror-sub">Dinero retenido al abrir</span>
+          </div>
+          <div class="iq-mirror-item">
+            <span class="iq-mirror-label">Valor del Punto ($0.01)</span>
+            <span class="iq-mirror-val" id="iqPointVal">$0.00</span>
+            <span class="iq-mirror-sub" id="iqDollarMoveVal">Cada $1 del oro = $0.00</span>
+          </div>
+          <div class="iq-mirror-item">
+            <span class="iq-mirror-label">Arranque por Spread</span>
+            <span class="iq-mirror-val" id="iqSpreadCostVal" style="color:#fca5a5;">-$0.00</span>
+            <span class="iq-mirror-sub" id="iqSpreadPctVal">Empiezas en -0.0% del margen</span>
+          </div>
+          <div class="iq-mirror-item">
+            <span class="iq-mirror-label">Límite Físico de Apalan.</span>
+            <span class="iq-mirror-val" id="iqMaxRoomVal">$0.00</span>
+            <span class="iq-mirror-sub">Caída que consume el 100% del margen</span>
           </div>
         </div>
 
         <div class="controls">
-          <label>Monto a invertir en IQ Option ($)
-            <input type="number" id="inInvestAmount" value="20" step="5" min="1" oninput="updatePreview()" />
+          <label>Cantidad (onzas) — igual que IQ Option
+            <input type="number" id="inOunces" value="1" step="0.1" min="0.01" oninput="updatePreview()" />
           </label>
-          <label>Multiplicador de IQ Option (ej. 50, 100)
-            <input type="number" id="inMultiplier" value="100" step="10" min="1" max="1000" oninput="updatePreview()" />
+          <label>Apalancamiento (Apalan.)
+            <input type="number" id="inLeverage" value="800" step="50" min="1" max="2000" oninput="updatePreview()" />
           </label>
-          <label>Diferencia inicial IQ Option ($ en oro)
-            <input type="number" id="inSpreadUsd" value="0.20" step="0.10" min="0" oninput="updatePreview()" />
+          <label>Spread de IQ Option (ej. 0.23)
+            <input type="number" id="inSpreadUsd" value="0.23" step="0.01" min="0" oninput="updatePreview()" />
           </label>
-          <label>Freno máximo de pérdida (%)
-            <input type="number" id="inStopLossPct" value="15" step="1" min="3" max="95" oninput="updatePreview()" />
+          <label>Freno máximo de pérdida (% del margen)
+            <input type="number" id="inStopLossPct" value="50" step="5" min="5" max="95" oninput="updatePreview()" />
           </label>
           <label>Activar escudo positivo al ganar (%)
-            <input type="number" id="inShieldActivatePct" value="12" step="1" min="2" max="200" oninput="updatePreview()" />
+            <input type="number" id="inShieldActivatePct" value="35" step="5" min="3" max="300" oninput="updatePreview()" />
           </label>
-          <label>Mínimo asegurado sobre tu monto (%)
-            <input type="number" id="inShieldMinPct" value="3" step="0.5" min="0.5" max="100" oninput="updatePreview()" />
+          <label>Mínimo asegurado sobre margen (%)
+            <input type="number" id="inShieldMinPct" value="8" step="1" min="1" max="150" oninput="updatePreview()" />
           </label>
           <label>Retroceso máximo desde tu pico (%)
-            <input type="number" id="inTrailDropPct" value="7" step="1" min="1" max="100" oninput="updatePreview()" />
+            <input type="number" id="inTrailDropPct" value="18" step="2" min="2" max="150" oninput="updatePreview()" />
           </label>
           <label>Guardar cambios
             <button class="btn-active" style="width:100%;" onclick="saveRiskSettings()">Guardar Reglas</button>
@@ -349,14 +389,14 @@
         </div>
 
         <div class="preview-strip" id="riskPreview">
-          Calculando resumen de tu inversión...
+          Calculando resumen de tu operación...
         </div>
 
         <!-- BOTONES CUANDO NO ESTÁS DENTRO -->
         <div id="tradeIdleArea" style="margin-top:14px;">
           <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:center;">
-            <button class="btn-buy" id="btnEnterBuy" onclick="enterTrade('COMPRA')">🟢 Entré en COMPRA con $20</button>
-            <button class="btn-sell" id="btnEnterSell" onclick="enterTrade('VENTA')">🔴 Entré en VENTA con $20</button>
+            <button class="btn-buy" id="btnEnterBuy" onclick="enterTrade('COMPRA')">🟢 Entré en COMPRA (1 oz)</button>
+            <button class="btn-sell" id="btnEnterSell" onclick="enterTrade('VENTA')">🔴 Entré en VENTA (1 oz)</button>
             <small style="color:var(--muted);">Activa <strong>Sonido: ON</strong> arriba para escuchar las alarmas de cierre y meta.</small>
           </div>
         </div>
@@ -364,18 +404,18 @@
         <!-- PANEL CUANDO YA ESTÁS DENTRO -->
         <div id="tradeActiveArea" style="display:none; margin-top:14px;">
           <div class="alert-banner ab-normal" id="tradeAlertBanner">
-            Operación abierta — vigilando tu saldo en vivo...
+            Operación abierta — vigilando tu margen y tu Meta 1 a 1.5 en vivo...
           </div>
 
           <div class="grid-4">
             <div class="metric-card">
-              <div class="metric-label">Tu Ganancia / Pérdida Estimada</div>
+              <div class="metric-label">Ganancia / Pérdida Estimada</div>
               <div class="metric-value" id="tProfitMain">$0.00 (0.0%)</div>
-              <div class="metric-sub" id="tBalanceNow">Saldo actual: $20.00 (Inicial: $20.00)</div>
+              <div class="metric-sub" id="tBalanceNow">Margen + Resultado: $0.00</div>
             </div>
             <div class="metric-card">
               <div class="metric-label">Mejor Ganancia vs. Meta 1:1.5</div>
-              <div class="metric-value" id="tPeakMain">+$0.00 (+0.0%)</div>
+              <div class="metric-value" id="tPeakMain">+$0.00 / Meta +$0.00</div>
               <div class="metric-sub" id="tEntryInfo">—</div>
             </div>
             <div class="metric-card">
@@ -388,6 +428,12 @@
               <div class="metric-value" id="tProtectState">Esperando subir</div>
               <div class="metric-sub" id="tProtectHint">—</div>
             </div>
+          </div>
+
+          <div class="copy-levels-bar" id="copyLevelsBar">
+            <span>📋 <strong>Para poner en "Portafolio total" de IQ Option:</strong></span>
+            <span id="copySlText">Freno (Stop Loss): —</span>
+            <span id="copyTpText">Meta 1:1.5 (Take Profit): —</span>
           </div>
 
           <div style="margin-top:14px; display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
@@ -432,7 +478,7 @@
       </div>
 
       <div class="info-note">
-        <strong>Cómo sacar el máximo provecho a los 5 filtros:</strong> Deja el <strong>Modo Estricto: ON</strong> en horarios buenos (<code>8:00 a.m. – 12:30 p.m.</code> hora Venezuela). Así solo te sonará alarma cuando la vela cerró a favor de la Ola Grande de 15 min, lejos de techos/pisos y con al menos <strong>1.5 veces</strong> más espacio de ganancia que de pérdida.
+        <strong>Cómo proteger tu dinero en el modo por Onzas de IQ Option:</strong> Apenas abras la posición en IQ Option, entra abajo a <strong>Portafolio total</strong> y coloca el precio de <strong>Freno (Stop Loss)</strong> que te aparece en la caja azul. Cuando aquí se encienda el <strong>ESCUDO POSITIVO</strong>, sube tu Stop Loss dentro de IQ Option por encima de tu entrada para que cierre sola en ganancia incluso si el oro cae de golpe.
       </div>
     </div>
 
@@ -474,12 +520,12 @@
             <tr>
               <th>Hora Cierre</th>
               <th>Velas</th>
-              <th>Tipo</th>
-              <th>Invertido</th>
+              <th>Tipo / Onzas</th>
+              <th>Margen ($)</th>
               <th>Mejor Ganancia</th>
               <th>Resultado ($)</th>
               <th>Resultado (%)</th>
-              <th>Saldo Final</th>
+              <th>Total Final</th>
               <th>Duración</th>
               <th>Motivo</th>
             </tr>
@@ -493,19 +539,20 @@
   </div>
 
   <script>
+    // Conserva la misma clave para mantener tus 22+ operaciones guardadas
     const STORAGE_KEY = "asistente_oro_v6";
     const ALL_TFS = ["1m", "5m", "10m", "15m"];
     const TF_MS = { "1m": 60000, "5m": 300000, "10m": 600000, "15m": 900000 };
 
     let settings = {
       timeframe: "5m",
-      investAmount: 20.0,
-      multiplier: 100,
-      spreadUsd: 0.20,
-      stopLossPct: 15.0,
-      shieldActivatePct: 12.0,
-      shieldMinPct: 3.0,
-      trailDropPct: 7.0,
+      ounces: 1.0,              // Cantidad en onzas (igual que IQ Option)
+      leverage: 800,            // Apalancamiento (Apalan. ×800 en IQ Option)
+      spreadUsd: 0.23,          // Spread visible en IQ Option
+      stopLossPct: 50.0,        // Freno máximo (% del margen)
+      shieldActivatePct: 35.0,  // Encender escudo positivo (% del margen)
+      shieldMinPct: 8.0,        // Mínimo asegurado en positivo (% del margen)
+      trailDropPct: 18.0,       // Retroceso máximo desde tu pico (% del margen)
       strictMode: true,
     };
 
@@ -524,7 +571,6 @@
     let currentAtr = 1.5;
     let lastTradeEval = null;
 
-    // Zoom y desplazamiento de gráfica
     let chartZoomCount = 45;
     let chartPanOffset = 0;
     let isDraggingChart = false;
@@ -614,7 +660,7 @@
           label: "🔴 Fin de semana (Oro tradicional cerrado)",
           timeStr,
           dateKey,
-          hint: "El oro de mercado normal cierra el fin de semana; úsalo solo para observar.",
+          hint: "El oro tradicional cierra el fin de semana; úsalo solo para observar.",
         };
       }
       if (totalMin >= 480 && totalMin <= 750) {
@@ -674,11 +720,21 @@
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return;
         const parsed = JSON.parse(raw);
-        if (parsed.settings) settings = { ...settings, ...parsed.settings };
+        if (parsed.settings) {
+          // Migración limpia si venía de la versión anterior sin "ounces"
+          if (parsed.settings.ounces === undefined) {
+            settings.timeframe = ALL_TFS.includes(parsed.settings.timeframe) ? parsed.settings.timeframe : "5m";
+            settings.strictMode = typeof parsed.settings.strictMode === "boolean" ? parsed.settings.strictMode : true;
+          } else {
+            settings = { ...settings, ...parsed.settings };
+          }
+        }
         if (typeof settings.strictMode !== "boolean") settings.strictMode = true;
         if (!ALL_TFS.includes(settings.timeframe)) settings.timeframe = "5m";
         if (Array.isArray(parsed.historyTrades)) historyTrades = parsed.historyTrades.slice(0, 300);
-        if (parsed.activeTrade) activeTrade = parsed.activeTrade;
+        if (parsed.activeTrade && parsed.activeTrade.ounces !== undefined) {
+          activeTrade = parsed.activeTrade;
+        }
       } catch (e) {}
     }
 
@@ -693,8 +749,8 @@
     }
 
     function syncInputs() {
-      document.getElementById("inInvestAmount").value = settings.investAmount;
-      document.getElementById("inMultiplier").value = settings.multiplier;
+      document.getElementById("inOunces").value = settings.ounces;
+      document.getElementById("inLeverage").value = settings.leverage;
       document.getElementById("inSpreadUsd").value = settings.spreadUsd;
       document.getElementById("inStopLossPct").value = settings.stopLossPct;
       document.getElementById("inShieldActivatePct").value = settings.shieldActivatePct;
@@ -726,57 +782,78 @@
     }
 
     function readInputsWithoutSaving() {
-      const invest = Math.max(1, parseFloat(document.getElementById("inInvestAmount").value) || 20);
-      const mult = Math.max(1, parseFloat(document.getElementById("inMultiplier").value) || 100);
+      const ounces = Math.max(0.01, parseFloat(document.getElementById("inOunces").value) || 1);
+      const leverage = Math.max(1, parseFloat(document.getElementById("inLeverage").value) || 800);
       const spread = Math.max(0, parseFloat(document.getElementById("inSpreadUsd").value) || 0);
-      const stopPct = Math.max(3, Math.min(95, parseFloat(document.getElementById("inStopLossPct").value) || 15));
-      const actPct = Math.max(2, parseFloat(document.getElementById("inShieldActivatePct").value) || 12);
-      const minPct = Math.max(0.5, Math.min(actPct - 0.5, parseFloat(document.getElementById("inShieldMinPct").value) || 3));
-      const dropPct = Math.max(1, parseFloat(document.getElementById("inTrailDropPct").value) || 7);
-      return { invest, mult, spread, stopPct, actPct, minPct, dropPct };
+      const stopPct = Math.max(5, Math.min(95, parseFloat(document.getElementById("inStopLossPct").value) || 50));
+      const actPct = Math.max(3, parseFloat(document.getElementById("inShieldActivatePct").value) || 35);
+      const minPct = Math.max(1, Math.min(actPct - 1, parseFloat(document.getElementById("inShieldMinPct").value) || 8));
+      const dropPct = Math.max(2, parseFloat(document.getElementById("inTrailDropPct").value) || 18);
+      return { ounces, leverage, spread, stopPct, actPct, minPct, dropPct };
     }
 
     function updatePreview() {
       const v = readInputsWithoutSaving();
-      const maxLossUsd = v.invest * (v.stopPct / 100);
-      const targetPct = Number((v.stopPct * 1.5).toFixed(1));
-      const targetUsd = v.invest * (targetPct / 100);
-      const actUsd = v.invest * (v.actPct / 100);
-      const minLockUsd = v.invest * (v.minPct / 100);
-      const minLockBal = v.invest + minLockUsd;
+      const refPrice = livePrice || 3676.82;
+      const marginUsd = (v.ounces * refPrice) / v.leverage;
+      const pointVal = v.ounces * 0.01;
+      const spreadCostUsd = v.ounces * v.spread;
+      const spreadPct = marginUsd > 0 ? (spreadCostUsd / marginUsd) * 100 : 0;
+      const maxGoldDrop100 = Math.max(0, (refPrice / v.leverage) - v.spread);
 
-      document.getElementById("btnEnterBuy").textContent = `🟢 Entré en COMPRA con $${v.invest.toFixed(2)} (x${v.mult})`;
-      document.getElementById("btnEnterSell").textContent = `🔴 Entré en VENTA con $${v.invest.toFixed(2)} (x${v.mult})`;
+      // Actualiza el espejo de la columna derecha de IQ Option
+      document.getElementById("iqMarginVal").textContent = `$${marginUsd.toFixed(2)}`;
+      document.getElementById("iqPointVal").textContent = `$${pointVal.toFixed(2)}`;
+      document.getElementById("iqDollarMoveVal").textContent = `Cada $1 del oro = $${v.ounces.toFixed(2)}`;
+      document.getElementById("iqSpreadCostVal").textContent = `-$${spreadCostUsd.toFixed(2)}`;
+      document.getElementById("iqSpreadPctVal").textContent = `Empiezas en -${spreadPct.toFixed(1)}% del margen`;
+      document.getElementById("iqMaxRoomVal").textContent = `$${maxGoldDrop100.toFixed(2)} en contra`;
+
+      const maxLossUsd = marginUsd * (v.stopPct / 100);
+      const stopGoldMove = Math.max(0, (maxLossUsd / v.ounces) - v.spread);
+      const targetPct = Number((v.stopPct * 1.5).toFixed(1));
+      const targetUsd = marginUsd * (targetPct / 100);
+      const targetGoldMove = (targetUsd / v.ounces) + v.spread;
+      const actUsd = marginUsd * (v.actPct / 100);
+      const minLockUsd = marginUsd * (v.minPct / 100);
+
+      document.getElementById("btnEnterBuy").textContent = `🟢 Entré en COMPRA (${v.ounces} oz · Margen $${marginUsd.toFixed(2)})`;
+      document.getElementById("btnEnterSell").textContent = `🔴 Entré en VENTA (${v.ounces} oz · Margen $${marginUsd.toFixed(2)})`;
 
       let warnHtml = "";
       if (livePrice && currentAtr > 0) {
-        const candleSwingPct = (currentAtr / livePrice) * v.mult * 100;
-        if (candleSwingPct > v.stopPct) {
-          const saferMult = Math.max(10, Math.floor((v.stopPct / 1.8) * livePrice / (currentAtr * 100)));
+        const candleSwingPct = (currentAtr / livePrice) * v.leverage * 100;
+        if (stopGoldMove < currentAtr * 0.9) {
           warnHtml +=
             `<div class="preview-warn">` +
-            `⚠️ <strong>Multiplicador muy alto para este freno:</strong> una sola vela normal de ${tfLabel(settings.timeframe)} mueve <strong>±${candleSwingPct.toFixed(1)}%</strong> con x${v.mult}, más que tu freno (-${v.stopPct}%). ` +
-            `Bájalo cerca de <strong>x${saferMult}</strong> o pulsa "Ajustar al ritmo del oro (1 a 1.5)".` +
+            `⚠️ <strong>Freno muy pegado para velas de ${tfLabel(settings.timeframe)}:</strong> tu freno (-${v.stopPct}%) solo aguanta <strong>$${stopGoldMove.toFixed(2)}</strong> en contra (después del spread), pero una vela normal mueve <strong>±$${currentAtr.toFixed(2)}</strong> (±${candleSwingPct.toFixed(0)}% con ×${v.leverage}). ` +
+            `Con ×${v.leverage}, usa velas de 1–5 min o sube tu freno de pérdida.` +
+            `</div>`;
+        }
+        if (maxGoldDrop100 < currentAtr * 1.2) {
+          warnHtml +=
+            `<div class="preview-warn">` +
+            `⚠️ <strong>Aviso de Apalancamiento ×${v.leverage}:</strong> en velas de ${tfLabel(settings.timeframe)} una sola vela normal ($${currentAtr.toFixed(2)}) casi consume el 100% del margen ($${maxGoldDrop100.toFixed(2)}). Mantén las onzas bajas para arriesgar pocos dólares.` +
             `</div>`;
         }
       }
-      if (v.actPct < v.stopPct * 0.5) {
+      if (v.stopPct <= spreadPct + 3) {
         warnHtml +=
           `<div class="preview-warn">` +
-          `⚠️ <strong>Escudo demasiado apretado:</strong> arriesgas -${v.stopPct}% (-$${maxLossUsd.toFixed(2)}) pero activas el escudo muy temprano (+${v.actPct}%). ` +
-          `Súbelo al menos a <strong>+${Math.round(v.stopPct * 0.75)}%</strong> para dejar correr tus ganancias hacia la meta 1 a 1.5 (+${targetPct}%).` +
+          `⚠️ <strong>Freno demasiado bajo:</strong> solo por abrir ya arrancas en -${spreadPct.toFixed(1)}% por el spread. Sube el freno de pérdida.` +
           `</div>`;
       }
 
       document.getElementById("riskPreview").innerHTML =
-        `Con <strong>$${v.invest.toFixed(2)}</strong> y <strong>x${v.mult}</strong>: ` +
-        `arriesgas máximo <strong>-${v.stopPct}% (-$${maxLossUsd.toFixed(2)})</strong> para buscar una <strong>Meta 1 a 1.5 de +${targetPct}% (+$${targetUsd.toFixed(2)})</strong>. ` +
-        `Al llegar a <strong>+${v.actPct}% (+$${actUsd.toFixed(2)})</strong>, el <strong>Escudo Positivo</strong> fija tu piso en al menos <strong>$${minLockBal.toFixed(2)} (+${v.minPct}%)</strong>.` +
+        `Con <strong>${v.ounces} onzas</strong> (Margen <strong>$${marginUsd.toFixed(2)}</strong>, ×${v.leverage}): ` +
+        `arriesgas máximo <strong>-${v.stopPct}% (-$${maxLossUsd.toFixed(2)}</strong>, si el oro va $${stopGoldMove.toFixed(2)} en contra) ` +
+        `para buscar tu <strong>Meta 1 a 1.5 de +${targetPct}% (+$${targetUsd.toFixed(2)}</strong>, avanzando $${targetGoldMove.toFixed(2)}). ` +
+        `Al ganar <strong>+${v.actPct}% (+$${actUsd.toFixed(2)})</strong>, el <strong>Escudo Positivo</strong> protege al menos <strong>+$${minLockUsd.toFixed(2)} (+${v.minPct}%)</strong>.` +
         warnHtml;
     }
 
-    function setMultPreset(m) {
-      document.getElementById("inMultiplier").value = m;
+    function setOuncesPreset(oz) {
+      document.getElementById("inOunces").value = oz;
       saveRiskSettings();
     }
 
@@ -790,7 +867,7 @@
           const cloudOro = (data.recentTrades || [])
             .filter((r) => String(r.symbol || "").startsWith("ORO_USD_"))
             .map((r) => {
-              const inv = Number(r.capital_usdt || 20);
+              const margin = Number(r.capital_usdt || 20);
               const profUsd = Number(r.t400_net_profit_usdt || 0);
               const parsedTf = String(r.symbol).replace("ORO_USD_", "").toLowerCase() || "5m";
               return {
@@ -798,12 +875,12 @@
                 hora: r.hora,
                 tf: parsedTf,
                 side: r.direction,
-                investAmount: inv,
-                multiplier: settings.multiplier,
+                ounces: null,
+                investAmount: margin,
                 peakProfitUsd: Number(r.t0_net_profit_usdt || 0),
                 finalProfitUsd: profUsd,
                 finalProfitPct: Number(r.latency_slippage_usdt || 0),
-                finalBalance: inv + profUsd,
+                finalBalance: margin + profUsd,
                 durationSec: Number(r.latency_ms || 0),
                 reason: r.ioc_would_fill === "SI" ? "Escudo / Freno" : "Manual",
                 outcome: profUsd > 0 ? "GANO" : "PERDIO",
@@ -834,7 +911,7 @@
           timestamp_exec_iso: tr.closeIso,
           hora: tr.hora,
           symbol: "ORO_USD_" + String(tr.tf || "5m").toUpperCase(),
-          direction: tr.side,
+          direction: tr.ounces ? `${tr.side} (${tr.ounces} oz)` : tr.side,
           capital_usdt: Number(tr.investAmount.toFixed(2)),
           latency_ms: Math.round(tr.durationSec),
           t0_net_profit_usdt: Number(tr.peakProfitUsd.toFixed(2)),
@@ -1067,16 +1144,15 @@
         .filter((g) => g.price < refPrice - atr * 0.15)
         .sort((a, b) => b.price - a.price);
 
-      const pickBest = (groups, isUp) => {
+      const pickBest = (groups) => {
         if (groups.length === 0) return null;
         const strongNear = groups.find((g) => g.touches >= 2 && Math.abs(g.price - refPrice) <= atr * 7);
         return strongNear || groups[0];
       };
 
-      let bestCeil = pickBest(ceilGroups, true);
-      let bestFloor = pickBest(floorGroups, false);
+      let bestCeil = pickBest(ceilGroups);
+      let bestFloor = pickBest(floorGroups);
 
-      // Respaldo con máximo/mínimo reciente de 40 velas si el precio rompió zonas previas
       const recent = scan.slice(-40);
       if (!bestCeil) {
         const recMax = Math.max(...recent.map((c) => c.h));
@@ -1097,7 +1173,6 @@
 
     function computeBaseAnalysis(list) {
       if (!list || list.length < 36) return null;
-      // Usa la última vela YA CERRADA para confirmar dirección, cansancio y fuerza sin parpadeos
       const closedList = list.slice(0, -1);
       const closesAll = list.map((c) => c.c);
       const closesClosed = closedList.map((c) => c.c);
@@ -1125,7 +1200,6 @@
         trendText = "Bajando con orden";
       }
 
-      // Filtro de "respiro": evita perseguir velas gigantes muy alejadas de la guía azul
       const distFromGuide = Math.abs(closedPrice - e21);
       const pullbackOk = distFromGuide <= atr * 1.9;
 
@@ -1194,16 +1268,13 @@
       const dir15m = mtfSummary["15m"]?.trendDir || "NEUTRO";
       const session = getVenezuelaTimeInfo();
 
-      // Evaluar los 5 filtros de efectividad sobre la señal base
       let action = base.rawAction;
-      let passedExtra = 0;
       const pills = [];
       const blockers = [];
       const passes = [];
 
       // 1. Vela cerrada + Respiro
       if (base.pullbackOk) {
-        passedExtra += 1;
         pills.push({ ok: true, txt: "✓ Vela cerrada + buen respiro" });
       } else {
         pills.push({ ok: false, txt: "✗ Vela muy estirada (espera respiro)" });
@@ -1241,7 +1312,7 @@
 
       if (base.rawAction === "COMPRAR" && base.zones.ceiling) {
         const distCeil = base.zones.ceiling - refPrice;
-        const wallProfitPct = ((distCeil - v.spread) / refPrice) * v.mult * 100;
+        const wallProfitPct = ((distCeil - v.spread) / refPrice) * v.leverage * 100;
         rrRatio = wallProfitPct / v.stopPct;
         if (distCeil < base.atr * 0.9) {
           wallOk = false;
@@ -1252,7 +1323,7 @@
         }
       } else if (base.rawAction === "VENDER" && base.zones.floor) {
         const distFloor = refPrice - base.zones.floor;
-        const wallProfitPct = ((distFloor - v.spread) / refPrice) * v.mult * 100;
+        const wallProfitPct = ((distFloor - v.spread) / refPrice) * v.leverage * 100;
         rrRatio = wallProfitPct / v.stopPct;
         if (distFloor < base.atr * 0.9) {
           wallOk = false;
@@ -1264,7 +1335,6 @@
       }
 
       if (wallOk) {
-        passedExtra += 1;
         const rrTxt = rrRatio !== null ? ` (Espacio 1:${rrRatio.toFixed(1)})` : "";
         pills.push({ ok: true, txt: `✓ Libre de techos/pisos${rrTxt}` });
       } else {
@@ -1283,7 +1353,6 @@
         pills.push({ ok: true, txt: session.level === "best" ? "✓ Horario óptimo" : "✓ Horario moderado" });
       }
 
-      // Razones finales en español simple
       const reasons = [];
       if (action === "COMPRAR") {
         passes.push("Vela cerrada confirmando subida ordenada, con aire y empuje comprador.");
@@ -1308,7 +1377,6 @@
 
       const totalScore = Math.min(5, base.coreScore + (olaOk && base.coreScore > 0 ? 1 : 0) + (wallOk && base.pullbackOk && base.coreScore > 0 ? 1 : 0));
 
-      // Sonido una sola vez por vela cerrada confirmada
       const candleKey = `${action}@${base.closedTime}`;
       if ((action === "COMPRAR" || action === "VENDER") && !activeTrade && lastEntrySoundKey !== candleKey) {
         lastEntrySoundKey = candleKey;
@@ -1353,19 +1421,22 @@
       }
     }
 
-    // ================= SIMULADOR DE MONTO + META 1 A 1.5 + ESCUDO POSITIVO =================
+    // ================= SIMULADOR POR ONZAS + META 1 A 1.5 + ESCUDO POSITIVO =================
     function enterTrade(side) {
       if (!livePrice) {
         alert("Espera un segundo a que cargue el precio en vivo del oro.");
         return;
       }
       saveRiskSettings(true);
+      const marginUsed = (settings.ounces * livePrice) / settings.leverage;
+
       activeTrade = {
         side,
         tf: settings.timeframe,
         entryPrice: livePrice,
-        investAmount: settings.investAmount,
-        multiplier: settings.multiplier,
+        ounces: settings.ounces,
+        leverage: settings.leverage,
+        marginUsed,
         spreadUsd: settings.spreadUsd,
         stopLossPct: settings.stopLossPct,
         targetPct: Number((settings.stopLossPct * 1.5).toFixed(1)),
@@ -1388,7 +1459,8 @@
     }
 
     function goldPriceForPct(tr, targetPct) {
-      const netGoldMove = (targetPct / 100) * tr.entryPrice / tr.multiplier;
+      const targetProfitUsd = tr.marginUsed * (targetPct / 100);
+      const netGoldMove = targetProfitUsd / tr.ounces;
       const rawGoldMove = netGoldMove + tr.spreadUsd;
       return tr.side === "COMPRA" ? (tr.entryPrice + rawGoldMove) : (tr.entryPrice - rawGoldMove);
     }
@@ -1400,9 +1472,9 @@
 
       const rawMove = tr.side === "COMPRA" ? (livePrice - tr.entryPrice) : (tr.entryPrice - livePrice);
       const netGoldMove = rawMove - tr.spreadUsd;
-      const profitPct = (netGoldMove / tr.entryPrice) * tr.multiplier * 100;
-      const profitUsd = tr.investAmount * (profitPct / 100);
-      const currentBalance = tr.investAmount + profitUsd;
+      const profitUsd = netGoldMove * tr.ounces;
+      const profitPct = tr.marginUsed > 0 ? (profitUsd / tr.marginUsed) * 100 : 0;
+      const currentBalance = tr.marginUsed + profitUsd;
 
       if (profitPct > tr.bestProfitPct) {
         tr.bestProfitPct = profitPct;
@@ -1417,26 +1489,26 @@
         tr.floorPct = -tr.stopLossPct;
       }
 
-      const floorProfitUsd = tr.investAmount * (tr.floorPct / 100);
-      const floorBalance = tr.investAmount + floorProfitUsd;
+      const floorProfitUsd = tr.marginUsed * (tr.floorPct / 100);
+      const floorBalance = tr.marginUsed + floorProfitUsd;
       const floorGoldPrice = goldPriceForPct(tr, tr.floorPct);
       const targetGoldPrice = goldPriceForPct(tr, targetPct);
-      const targetProfitUsd = tr.investAmount * (targetPct / 100);
+      const targetProfitUsd = tr.marginUsed * (targetPct / 100);
 
       let alertKind = "normal";
-      let bannerText = "Operación en curso — vigilando tu saldo y tu Meta 1 a 1.5 en vivo.";
+      let bannerText = "Operación en curso — vigilando tu margen y tu Meta 1 a 1.5 en vivo.";
       let reasonTag = "Cierre manual";
 
       const exhaustionAgainst =
-        (tr.side === "COMPRA" && (currentSignal.isOverbought || (profitPct > 4 && currentSignal.momentumDown))) ||
-        (tr.side === "VENTA" && (currentSignal.isOversold || (profitPct > 4 && currentSignal.momentumUp)));
+        (tr.side === "COMPRA" && (currentSignal.isOverbought || (profitPct > 10 && currentSignal.momentumDown))) ||
+        (tr.side === "VENTA" && (currentSignal.isOversold || (profitPct > 10 && currentSignal.momentumUp)));
 
       if (profitPct <= tr.floorPct) {
         if (tr.shieldLocked && tr.floorPct > 0) {
           alertKind = "profit";
           bannerText =
             `🔔 CIERRA AHORA — ASEGURA ${profitUsd >= 0 ? "+" : ""}$${profitUsd.toFixed(2)} (${profitPct >= 0 ? "+" : ""}${profitPct.toFixed(1)}%). ` +
-            `Tocó tu escudo antes de bajar a tu monto inicial ($${tr.investAmount.toFixed(2)}).`;
+            `Tocó tu escudo antes de bajar a tu margen inicial ($${tr.marginUsed.toFixed(2)}).`;
           reasonTag = "Escudo positivo";
         } else {
           alertKind = "danger";
@@ -1455,17 +1527,17 @@
           tr.targetNotified = true;
           playTone("target");
         }
-      } else if (!tr.shieldLocked && tr.bestProfitPct >= Math.max(3, tr.shieldActivatePct * 0.5) && profitPct > 0 && profitPct <= 1.5) {
+      } else if (!tr.shieldLocked && tr.bestProfitPct >= Math.max(8, tr.shieldActivatePct * 0.5) && profitPct > 0 && profitPct <= 4) {
         alertKind = "warn";
         bannerText =
-          `⚠️ ATENCIÓN: Llegaste a +$${tr.bestProfitUsd.toFixed(2)} (+${tr.bestProfitPct.toFixed(1)}%) y está regresando a tu monto inicial ($${tr.investAmount.toFixed(2)}). ` +
+          `⚠️ ATENCIÓN: Llegaste a +$${tr.bestProfitUsd.toFixed(2)} (+${tr.bestProfitPct.toFixed(1)}%) y está regresando a tu margen inicial ($${tr.marginUsed.toFixed(2)}). ` +
           `Cierra si quieres asegurar +$${profitUsd.toFixed(2)} en positivo.`;
         reasonTag = "Aviso antes de volver a cero";
-      } else if (profitPct > 3 && exhaustionAgainst) {
+      } else if (profitPct > 6 && exhaustionAgainst) {
         alertKind = "warn";
         bannerText =
           `⚠️ PIERDE FUERZA — Llevas +$${profitUsd.toFixed(2)} (+${profitPct.toFixed(1)}%). ` +
-          `El oro muestra cansancio; considera asegurar ganancia o subir tu Auto Close en IQ Option.`;
+          `El oro muestra cansancio; considera asegurar ganancia o subir tu Stop Loss en IQ Option.`;
         reasonTag = "Aviso de cansancio";
       }
 
@@ -1501,8 +1573,9 @@
         hora: new Date().toLocaleTimeString(),
         tf: tr.tf,
         side: tr.side,
-        investAmount: tr.investAmount,
-        multiplier: tr.multiplier,
+        ounces: tr.ounces,
+        leverage: tr.leverage,
+        investAmount: tr.marginUsed,
         peakProfitUsd: tr.bestProfitUsd,
         peakProfitPct: tr.bestProfitPct,
         finalProfitUsd: ev.profitUsd,
@@ -1531,8 +1604,8 @@
 
     function saveRiskSettings(silent = false) {
       const v = readInputsWithoutSaving();
-      settings.investAmount = v.invest;
-      settings.multiplier = v.mult;
+      settings.ounces = v.ounces;
+      settings.leverage = v.leverage;
       settings.spreadUsd = v.spread;
       settings.stopLossPct = v.stopPct;
       settings.shieldActivatePct = v.actPct;
@@ -1547,22 +1620,16 @@
     function autoTuneRisk() {
       if (!livePrice) return;
       const v = readInputsWithoutSaving();
-      // Ajusta el freno a ~1.8 velas normales y escala escudo y meta en proporción sana (1 a 1.5)
-      let mult = v.mult;
-      let atrPct = (currentAtr / livePrice) * mult * 100;
-      if (atrPct * 1.8 > 35) {
-        // Si el multiplicador está demasiado alto, lo baja a un rango manejable automáticamente
-        mult = Math.max(20, Math.round((15 / 1.8) * livePrice / (currentAtr * 100) / 10) * 10);
-        atrPct = (currentAtr / livePrice) * mult * 100;
-      }
+      // Respeta tu apalancamiento exacto de IQ Option y ajusta el freno al ritmo real de 1.3 velas + spread
+      const spreadPct = (v.spread / livePrice) * v.leverage * 100;
+      const atrPct = (currentAtr / livePrice) * v.leverage * 100;
+      const stopPct = Number(Math.max(15, Math.min(80, atrPct * 1.35 + spreadPct)).toFixed(0));
+      const shieldAct = Number(Math.max(10, stopPct * 0.75).toFixed(0));
+      const shieldMin = Number(Math.max(2, Math.min(shieldAct - 2, stopPct * 0.18)).toFixed(0));
+      const trailDrop = Number(Math.max(5, stopPct * 0.4).toFixed(0));
 
-      const stopPct = Number(Math.max(6, Math.min(35, atrPct * 1.9)).toFixed(0));
-      const shieldAct = Number(Math.max(4, stopPct * 0.85).toFixed(0));
-      const shieldMin = Number(Math.max(1.5, Math.min(shieldAct - 1, stopPct * 0.2)).toFixed(1));
-      const trailDrop = Number(Math.max(2.5, stopPct * 0.5).toFixed(1));
-
-      settings.investAmount = v.invest;
-      settings.multiplier = mult;
+      settings.ounces = v.ounces;
+      settings.leverage = v.leverage;
       settings.spreadUsd = v.spread;
       settings.stopLossPct = stopPct;
       settings.shieldActivatePct = shieldAct;
@@ -1841,10 +1908,7 @@
     function renderSessionAndTimer() {
       const s = getVenezuelaTimeInfo();
       const sb = document.getElementById("sessionBadge");
-      if (sb) {
-        sb.className = `badge ${s.badgeCls}`;
-        sb.textContent = s.label;
-      }
+      if (sb) { sb.className = `badge ${s.badgeCls}`; sb.textContent = s.label; }
       const st = document.getElementById("sessionTimeText");
       if (st) st.textContent = s.timeStr;
       const sh = document.getElementById("sessionHintText");
@@ -2078,7 +2142,7 @@
       });
     }
 
-    // ================= DIBUJO DE LA GRÁFICA (VELAS + TECHOS/PISOS + META 1:1.5) =================
+    // ================= DIBUJO DE LA GRÁFICA =================
     function drawCandleChart(tradeEval) {
       const canvas = document.getElementById("candleChart");
       if (!canvas) return;
@@ -2131,7 +2195,6 @@
       const plotH = h - padTop - padBottom;
       const yOf = (p) => padTop + plotH - ((p - minP) / span) * plotH;
 
-      // Cuadrícula de precios
       ctx.strokeStyle = "rgba(148, 163, 184, 0.12)";
       ctx.lineWidth = 1;
       ctx.fillStyle = "#94a3b8";
@@ -2146,7 +2209,6 @@
         ctx.fillText("$" + pVal.toFixed(2), w - padRight + 6, y + 4);
       }
 
-      // Etiquetas de hora abajo
       const stepX = plotW / slice.length;
       const labelMarks = 5;
       for (let m = 0; m < labelMarks; m++) {
@@ -2156,7 +2218,6 @@
         ctx.fillText(fmtShortTime(slice[idx].t), Math.max(padLeft, cx - 16), h - 7);
       }
 
-      // Líneas de Techo y Piso detectados automáticamente
       ctx.save();
       ctx.setLineDash([5, 5]);
       ctx.lineWidth = 1.5;
@@ -2186,7 +2247,6 @@
       }
       ctx.restore();
 
-      // Velas
       const bodyW = Math.max(3, Math.min(28, Math.floor(stepX * 0.66)));
       slice.forEach((c, idx) => {
         const cx = padLeft + idx * stepX + stepX / 2;
@@ -2206,7 +2266,6 @@
         ctx.fillRect(cx - bodyW / 2, topY, bodyW, Math.max(2, botY - topY));
       });
 
-      // Línea guía de dirección principal
       ctx.beginPath();
       let started = false;
       emaSlice.forEach((val, idx) => {
@@ -2220,7 +2279,6 @@
       ctx.lineWidth = 2;
       ctx.stroke();
 
-      // Líneas de Entrada, Escudo / Freno y Meta 1:1.5
       if (activeTrade && tradeEval) {
         ctx.save();
         ctx.setLineDash([6, 4]);
@@ -2234,7 +2292,7 @@
           ctx.lineTo(w - padRight, yEntry);
           ctx.stroke();
           ctx.fillStyle = "#fbbf24";
-          ctx.fillText(`Entrada $${activeTrade.entryPrice.toFixed(2)} ($${activeTrade.investAmount.toFixed(2)})`, padLeft + 6, yEntry - 5);
+          ctx.fillText(`Entrada $${activeTrade.entryPrice.toFixed(2)} (${activeTrade.ounces} oz · Margen $${activeTrade.marginUsed.toFixed(2)})`, padLeft + 6, yEntry - 5);
         }
 
         const yFloor = yOf(tradeEval.floorGoldPrice);
@@ -2247,8 +2305,8 @@
           ctx.stroke();
           ctx.fillStyle = floorCol;
           const floorLbl = activeTrade.shieldLocked
-            ? `Escudo Positivo: +$${tradeEval.floorProfitUsd.toFixed(2)} (+${activeTrade.floorPct.toFixed(1)}%)`
-            : `Freno Pérdida: -$${Math.abs(tradeEval.floorProfitUsd).toFixed(2)} (${activeTrade.floorPct.toFixed(1)}%)`;
+            ? `Escudo Positivo $${tradeEval.floorGoldPrice.toFixed(2)} (+$${tradeEval.floorProfitUsd.toFixed(2)})`
+            : `Freno Pérdida $${tradeEval.floorGoldPrice.toFixed(2)} (-$${Math.abs(tradeEval.floorProfitUsd).toFixed(2)})`;
           ctx.fillText(floorLbl, padLeft + 6, yFloor - 5);
         }
 
@@ -2260,12 +2318,11 @@
           ctx.lineTo(w - padRight, yTarget);
           ctx.stroke();
           ctx.fillStyle = "#34d399";
-          ctx.fillText(`Meta 1:1.5 (+$${tradeEval.targetProfitUsd.toFixed(2)} / +${tradeEval.targetPct.toFixed(1)}%)`, padLeft + 6, yTarget - 5);
+          ctx.fillText(`Meta 1:1.5 $${tradeEval.targetGoldPrice.toFixed(2)} (+$${tradeEval.targetProfitUsd.toFixed(2)})`, padLeft + 6, yTarget - 5);
         }
         ctx.restore();
       }
 
-      // Guía vertical al pasar el cursor
       const hoverBar = document.getElementById("hoverCandleBar");
       if (hoverVisibleIdx >= 0 && hoverVisibleIdx < slice.length) {
         const hc = slice[hoverVisibleIdx];
@@ -2303,9 +2360,9 @@
         priceEl.innerHTML = `<span class="${cls}">${arrow} $${livePrice.toFixed(2)}</span>`;
         subEl.innerHTML = `Ahora mismo está: <strong class="${cls}">${word}</strong> · Actualizado: ${new Date(lastTickTs).toLocaleTimeString()}`;
 
-        const atrPct = (currentAtr / livePrice) * settings.multiplier * 100;
+        const atrPct = (currentAtr / livePrice) * settings.leverage * 100;
         document.getElementById("rhythmLabel").textContent =
-          `Ritmo por vela (${settings.timeframe}): ±$${currentAtr.toFixed(2)} en oro (±${atrPct.toFixed(1)}% con x${settings.multiplier})`;
+          `Ritmo por vela (${settings.timeframe}): ±$${currentAtr.toFixed(2)} en oro (±${atrPct.toFixed(0)}% con ×${settings.leverage})`;
         updatePreview();
       }
 
@@ -2380,12 +2437,12 @@
         pEl.style.color = tradeEval.profitUsd >= 0 ? "#10b981" : "#ef4444";
 
         document.getElementById("tBalanceNow").textContent =
-          `Saldo estimado: $${tradeEval.currentBalance.toFixed(2)} (Inicial: $${activeTrade.investAmount.toFixed(2)})`;
+          `Total estimado: $${tradeEval.currentBalance.toFixed(2)} (Margen: $${activeTrade.marginUsed.toFixed(2)})`;
 
         document.getElementById("tPeakMain").textContent =
           `+$${activeTrade.bestProfitUsd.toFixed(2)} / Meta +$${tradeEval.targetProfitUsd.toFixed(2)}`;
         document.getElementById("tEntryInfo").textContent =
-          `${activeTrade.side} x${activeTrade.multiplier} en $${activeTrade.entryPrice.toFixed(2)} (Meta +${tradeEval.targetPct.toFixed(1)}%)`;
+          `${activeTrade.side} · ${activeTrade.ounces} oz (×${activeTrade.leverage}) en $${activeTrade.entryPrice.toFixed(2)}`;
 
         const floorMoneyEl = document.getElementById("tFloorMoney");
         floorMoneyEl.textContent =
@@ -2397,8 +2454,13 @@
         stEl.textContent = activeTrade.shieldLocked ? "🛡️ ESCUDO POSITIVO ACTIVO" : "Freno de Pérdida";
         stEl.style.color = activeTrade.shieldLocked ? "#10b981" : "#f59e0b";
         document.getElementById("tProtectHint").textContent = activeTrade.shieldLocked
-          ? `Por encima de tu inversión ($${activeTrade.investAmount.toFixed(2)}). Mueve también tu Auto Close en IQ Option.`
-          : `El escudo se enciende al llegar a +${activeTrade.shieldActivatePct}% (+$${(activeTrade.investAmount * activeTrade.shieldActivatePct / 100).toFixed(2)}).`;
+          ? `Por encima de tu margen ($${activeTrade.marginUsed.toFixed(2)}). Sube tu Stop Loss en IQ Option a $${tradeEval.floorGoldPrice.toFixed(2)}.`
+          : `El escudo se enciende al llegar a +${activeTrade.shieldActivatePct}% (+$${(activeTrade.marginUsed * activeTrade.shieldActivatePct / 100).toFixed(2)}).`;
+
+        document.getElementById("copySlText").innerHTML =
+          `<strong>Stop Loss (${activeTrade.shieldLocked ? "Escudo" : "Freno"}):</strong> $${tradeEval.floorGoldPrice.toFixed(2)}`;
+        document.getElementById("copyTpText").innerHTML =
+          `<strong>Take Profit (Meta 1:1.5):</strong> $${tradeEval.targetGoldPrice.toFixed(2)}`;
       } else {
         idleArea.style.display = "block";
         activeArea.style.display = "none";
@@ -2435,31 +2497,35 @@
         return;
       }
 
-      tbody.innerHTML = historyTrades.map((t) => `
-        <tr>
-          <td>${t.hora}</td>
-          <td>${t.tf}</td>
-          <td><span class="badge ${t.side === "COMPRA" ? "badge-up" : "badge-down"}">${t.side}</span></td>
-          <td>$${Number(t.investAmount).toFixed(2)}</td>
-          <td>+$${Number(t.peakProfitUsd).toFixed(2)}</td>
-          <td style="color:${t.finalProfitUsd >= 0 ? "#10b981" : "#ef4444"};font-weight:800;">
-            ${t.finalProfitUsd >= 0 ? "+" : "-"}$${Math.abs(Number(t.finalProfitUsd)).toFixed(2)}
-          </td>
-          <td style="color:${t.finalProfitPct >= 0 ? "#10b981" : "#ef4444"};font-weight:700;">
-            ${t.finalProfitPct >= 0 ? "+" : ""}${Number(t.finalProfitPct).toFixed(1)}%
-          </td>
-          <td>$${Number(t.finalBalance).toFixed(2)}</td>
-          <td>${Math.round(t.durationSec)}s</td>
-          <td>${t.reason}</td>
-        </tr>
-      `).join("");
+      tbody.innerHTML = historyTrades.map((t) => {
+        const isBuy = String(t.side || "").startsWith("COMPRA");
+        const sideLabel = t.ounces && !String(t.side).includes("oz") ? `${t.side} · ${t.ounces} oz` : t.side;
+        return `
+          <tr>
+            <td>${t.hora}</td>
+            <td>${t.tf}</td>
+            <td><span class="badge ${isBuy ? "badge-up" : "badge-down"}">${sideLabel}</span></td>
+            <td>$${Number(t.investAmount).toFixed(2)}</td>
+            <td>+$${Number(t.peakProfitUsd).toFixed(2)}</td>
+            <td style="color:${t.finalProfitUsd >= 0 ? "#10b981" : "#ef4444"};font-weight:800;">
+              ${t.finalProfitUsd >= 0 ? "+" : "-"}$${Math.abs(Number(t.finalProfitUsd)).toFixed(2)}
+            </td>
+            <td style="color:${t.finalProfitPct >= 0 ? "#10b981" : "#ef4444"};font-weight:700;">
+              ${t.finalProfitPct >= 0 ? "+" : ""}${Number(t.finalProfitPct).toFixed(1)}%
+            </td>
+            <td>$${Number(t.finalBalance).toFixed(2)}</td>
+            <td>${Math.round(t.durationSec)}s</td>
+            <td>${t.reason}</td>
+          </tr>
+        `;
+      }).join("");
     }
 
     function downloadHistoryCsv() {
-      const headers = ["hora", "velas", "tipo", "invertido_usd", "mejor_ganancia_usd", "resultado_usd", "resultado_pct", "saldo_final_usd", "duracion_seg", "motivo"];
+      const headers = ["hora", "velas", "tipo", "onzas", "margen_usd", "mejor_ganancia_usd", "resultado_usd", "resultado_pct", "total_final_usd", "duracion_seg", "motivo"];
       const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
       const rows = historyTrades.map((t) =>
-        [t.hora, t.tf, t.side, t.investAmount.toFixed(2), t.peakProfitUsd.toFixed(2), t.finalProfitUsd.toFixed(2), t.finalProfitPct.toFixed(1), t.finalBalance.toFixed(2), Math.round(t.durationSec), t.reason]
+        [t.hora, t.tf, t.side, t.ounces ?? "", t.investAmount.toFixed(2), t.peakProfitUsd.toFixed(2), t.finalProfitUsd.toFixed(2), t.finalProfitPct.toFixed(1), t.finalBalance.toFixed(2), Math.round(t.durationSec), t.reason]
           .map(esc).join(",")
       );
       const blob = new Blob(["\uFEFF" + [headers.join(","), ...rows].join("\n")], { type: "text/csv;charset=utf-8;" });
