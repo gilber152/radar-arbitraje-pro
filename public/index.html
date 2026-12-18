@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Asistente de Oro en Vivo — Resumen 1m, 5m, 10m, 15m + Zoom (IQ Option)</title>
+  <title>Asistente de Oro en Vivo — TradingView + Simulador IQ Option</title>
   <style>
     :root {
       --bg: #0b0f17;
@@ -25,7 +25,7 @@
     .header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
     .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 
-    button, input {
+    button, input, select {
       background: var(--card); color: var(--text); border: 1px solid var(--border);
       padding: 9px 13px; border-radius: 8px; font-size: 0.86rem;
     }
@@ -132,8 +132,19 @@
       display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 10px;
     }
     .zoom-controls { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+
+    #tvChartWrap {
+      width: 100%; height: 500px; border-radius: 10px; overflow: hidden;
+      border: 1px solid var(--border); background: #0d131f;
+    }
+    .tv-attrib {
+      margin-top: 6px; font-size: 0.75rem; color: var(--muted);
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+    }
+    .tv-attrib a { color: #60a5fa; text-decoration: none; }
+
     #candleChart {
-      width: 100%; height: 320px; display: block;
+      width: 100%; height: 340px; display: block;
       background: #0d131f; border: 1px solid var(--border); border-radius: 10px;
       cursor: grab; touch-action: none;
     }
@@ -190,7 +201,7 @@
     <!-- CABECERA -->
     <div class="header">
       <div>
-        <h1 style="margin:0;font-size:1.32rem;">Asistente de Oro en Vivo — Simulador de Inversión</h1>
+        <h1 style="margin:0;font-size:1.32rem;">Asistente de Oro en Vivo — TradingView + Simulador IQ Option</h1>
         <small style="color:var(--muted);" id="connBadge">Conectando al precio del Oro...</small>
         <small style="color:var(--muted); display:block; margin-top:2px;" id="d1Badge">Registro en la nube: Verificando...</small>
       </div>
@@ -296,7 +307,7 @@
             <button class="btn-chip" onclick="setOuncesPreset(2)">2 oz</button>
             <button class="btn-chip" onclick="setOuncesPreset(5)">5 oz</button>
             <button class="btn-chip" onclick="setOuncesPreset(10)">10 oz</button>
-            <button class="btn-chip btn-active" id="btnOz20" onclick="setOuncesPreset(20)">20 oz</button>
+            <button class="btn-chip" onclick="setOuncesPreset(20)">20 oz</button>
             <button class="btn-gold" onclick="autoTuneRisk()">✨ Ajustar al ritmo del oro</button>
           </div>
         </div>
@@ -413,16 +424,26 @@
         </div>
       </div>
 
-      <!-- GRÁFICA EN VIVO DE VELAS CON ZOOM Y RECORRIDO -->
+      <!-- PANEL DE GRÁFICA: TRADINGVIEW OFICIAL + GRÁFICA PROPIA CON LÍNEAS TP/SL -->
       <div class="panel">
         <div class="chart-header">
-          <div>
-            <strong id="chartTitle">Gráfica del Oro en Vivo (Velas de 5 Minutos)</strong>
-            <small style="color:var(--muted); display:block; margin-top:2px;" id="chartZoomInfo">
-              Mostrando 45 velas · Usa la rueda del ratón para hacer zoom o arrastra para ver atrás
-            </small>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <button class="btn-chip btn-active" id="btnModeTv" onclick="setChartMode('tv')">📈 Gráfica TradingView (Oro Real XAUUSD)</button>
+            <button class="btn-chip" id="btnModeOwn" onclick="setChartMode('own')">🕯️ Gráfica Propia (Entrada, TP y SL)</button>
           </div>
-          <div class="zoom-controls">
+
+          <!-- CONTROLES TRADINGVIEW -->
+          <div id="tvToolbar" style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <select id="tvSymbolSelect" onchange="changeTvSymbol()" style="padding:6px 10px; font-size:0.8rem;">
+              <option value="OANDA:XAUUSD">OANDA:XAUUSD (Oro Real — Igual a IQ Option)</option>
+              <option value="FX:XAUUSD">FX:XAUUSD (Oro Internacional FXCM)</option>
+              <option value="BINANCE:XAUUSDT.P">BINANCE:XAUUSDT (Igual a tu Semáforo)</option>
+            </select>
+            <button class="btn-chip" onclick="renderTradingViewWidget()">🔄 Recargar</button>
+          </div>
+
+          <!-- CONTROLES GRÁFICA PROPIA -->
+          <div id="ownToolbar" class="zoom-controls" style="display:none;">
             <button class="btn-chip" onclick="zoomIn()" title="Acercar gráfica">➕ Acercar</button>
             <button class="btn-chip" onclick="zoomOut()" title="Alejar gráfica">➖ Alejar</button>
             <button class="btn-chip" onclick="panChart(8)" title="Ver velas anteriores">◀ Atrás</button>
@@ -430,23 +451,42 @@
             <button class="btn-chip btn-active" onclick="resetChartZoom()" title="Volver a la vista normal en vivo">🔄 Ver Actual</button>
           </div>
         </div>
-        <canvas id="candleChart" width="1120" height="320"></canvas>
-        <div class="chart-legend">
-          <div style="display:flex; gap:14px; flex-wrap:wrap;">
-            <span>🟩 Vela sube</span>
-            <span>🟥 Vela baja</span>
-            <span style="color:#60a5fa;">━━ Dirección principal</span>
-            <span style="color:#fbbf24;">┄┄ Entrada</span>
-            <span style="color:#34d399;">┄┄ Meta TP</span>
-            <span style="color:#10b981;">┄┄ Escudo positivo</span>
-            <span style="color:#f87171;">┄┄ Freno SL</span>
+
+        <!-- VISTA A: GRÁFICA OFICIAL DE TRADINGVIEW -->
+        <div id="tvViewBlock">
+          <div id="tvChartWrap"></div>
+          <div class="tv-attrib">
+            <span id="tvNoteText">Mostrando Oro Real en tiempo real · Hora de Venezuela · Usa la rueda del ratón para hacer zoom</span>
+            <a href="https://es.tradingview.com/symbols/XAUUSD/" target="_blank" rel="noopener noreferrer">Gráfica por TradingView ↗</a>
           </div>
-          <span id="hoverCandleBar" style="color:#e2e8f0; font-weight:600;">Pasa el cursor sobre una vela para ver sus precios</span>
+        </div>
+
+        <!-- VISTA B: GRÁFICA PROPIA CON TUS LÍNEAS DE ENTRADA, TP Y SL -->
+        <div id="ownViewBlock" style="display:none;">
+          <div style="margin-bottom:8px;">
+            <strong id="chartTitle">Gráfica del Oro en Vivo (Velas de 5 Minutos)</strong>
+            <small style="color:var(--muted); display:block; margin-top:2px;" id="chartZoomInfo">
+              Mostrando 45 velas · Usa la rueda del ratón para hacer zoom o arrastra para ver atrás
+            </small>
+          </div>
+          <canvas id="candleChart" width="1120" height="340"></canvas>
+          <div class="chart-legend">
+            <div style="display:flex; gap:14px; flex-wrap:wrap;">
+              <span>🟩 Vela sube</span>
+              <span>🟥 Vela baja</span>
+              <span style="color:#60a5fa;">━━ Dirección principal</span>
+              <span style="color:#fbbf24;">┄┄ Entrada</span>
+              <span style="color:#34d399;">┄┄ Meta TP</span>
+              <span style="color:#10b981;">┄┄ Escudo positivo</span>
+              <span style="color:#f87171;">┄┄ Freno SL</span>
+            </div>
+            <span id="hoverCandleBar" style="color:#e2e8f0; font-weight:600;">Pasa el cursor sobre una vela para ver sus precios</span>
+          </div>
         </div>
       </div>
 
       <div class="info-note">
-        <strong>Dato clave con ×800 en IQ Option:</strong> Con el oro cerca de <code>$3.676</code>, perder el 100% del margen ocurre con una caída de apenas <code>$4.37</code> (sumando los <code>$0.23</code> de spread). Por eso conviene operar en velas de <strong>1 Min</strong> o <strong>5 Min</strong>, bajar la <strong>Cantidad (onzas)</strong> al mínimo posible en IQ Option si quieres arriesgar pocos dólares, y copiar el precio de <strong>TP</strong> y <strong>SL</strong> directo en las casillas del lado derecho de IQ Option.
+        <strong>Cómo combinar TradingView + tu página:</strong> Usa la pestaña <strong>Gráfica TradingView (Oro Real XAUUSD)</strong> para mirar el precio exacto que replica IQ Option, y cambia a <strong>Gráfica Propia</strong> cuando estés dentro de una operación si quieres ver dibujadas tus líneas de Entrada, TP y SL. Para ver las señales de <strong>COMPRAR / VENDER</strong> calculadas directo sobre <code>OANDA:XAUUSD</code>, pega tu indicador Pine Script en <code>es.tradingview.com</code>.
       </div>
     </div>
 
@@ -512,7 +552,6 @@
     const ALL_TFS = ["1m", "5m", "10m", "15m"];
     const TF_MS = { "1m": 60000, "5m": 300000, "10m": 600000, "15m": 900000 };
 
-    // Valores reales del panel derecho de IQ Option (20 onzas, ×800, Spread 0.23, SL 50%, TP 75%, Escudo 35%)
     let settings = {
       timeframe: "5m",
       ounces: 20,
@@ -523,6 +562,8 @@
       shieldActivatePct: 35.0,
       shieldMinPct: 8.0,
       trailDropPct: 18.0,
+      chartMode: "tv",
+      tvSymbol: "OANDA:XAUUSD",
     };
 
     let activeTab = "live";
@@ -540,7 +581,6 @@
     let currentAtr = 1.5;
     let lastTradeEval = null;
 
-    // Zoom y desplazamiento de gráfica
     let chartZoomCount = 45;
     let chartPanOffset = 0;
     let isDraggingChart = false;
@@ -591,6 +631,86 @@
       return tf;
     }
 
+    // ================= GRÁFICA OFICIAL DE TRADINGVIEW =================
+    function tvIntervalFromTf(tf) {
+      if (tf === "1m") return "1";
+      if (tf === "5m") return "5";
+      if (tf === "15m") return "15";
+      return "5"; // TradingView gratis usa intervalos estándar 1, 5, 15
+    }
+
+    function renderTradingViewWidget() {
+      const wrap = document.getElementById("tvChartWrap");
+      if (!wrap) return;
+
+      const tvInt = tvIntervalFromTf(settings.timeframe);
+      const sym = settings.tvSymbol || "OANDA:XAUUSD";
+
+      const noteEl = document.getElementById("tvNoteText");
+      if (noteEl) {
+        noteEl.textContent = settings.timeframe === "10m"
+          ? `TradingView muestra 5 Min en modo gratis (${sym}) · Para ver velas de 10 Min cambia a "Gráfica Propia"`
+          : `Mostrando ${sym} en velas de ${tfLabel(settings.timeframe)} · Hora de Venezuela · Rueda del ratón = Zoom`;
+      }
+
+      wrap.innerHTML = "";
+      const holder = document.createElement("div");
+      holder.className = "tradingview-widget-container";
+      holder.style.width = "100%";
+      holder.style.height = "100%";
+
+      const inner = document.createElement("div");
+      inner.className = "tradingview-widget-container__widget";
+      inner.style.width = "100%";
+      inner.style.height = "100%";
+      holder.appendChild(inner);
+
+      const script = document.createElement("script");
+      script.type = "text/javascript";
+      script.src = "https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js";
+      script.async = true;
+      script.text = JSON.stringify({
+        autosize: true,
+        symbol: sym,
+        interval: tvInt,
+        timezone: "America/Caracas",
+        theme: "dark",
+        style: "1",
+        locale: "es",
+        backgroundColor: "#0d131f",
+        gridColor: "rgba(148, 163, 184, 0.10)",
+        allow_symbol_change: true,
+        hide_top_toolbar: false,
+        hide_side_toolbar: false,
+        calendar: false,
+        support_host: "https://www.tradingview.com",
+      });
+
+      holder.appendChild(script);
+      wrap.appendChild(holder);
+    }
+
+    function setChartMode(mode) {
+      settings.chartMode = mode === "own" ? "own" : "tv";
+      const isTv = settings.chartMode === "tv";
+      document.getElementById("btnModeTv").classList.toggle("btn-active", isTv);
+      document.getElementById("btnModeOwn").classList.toggle("btn-active", !isTv);
+      document.getElementById("tvToolbar").style.display = isTv ? "flex" : "none";
+      document.getElementById("ownToolbar").style.display = isTv ? "none" : "flex";
+      document.getElementById("tvViewBlock").style.display = isTv ? "block" : "none";
+      document.getElementById("ownViewBlock").style.display = isTv ? "none" : "block";
+      saveLocal();
+      if (!isTv) drawCandleChart(lastTradeEval);
+    }
+
+    function changeTvSymbol() {
+      const sel = document.getElementById("tvSymbolSelect");
+      if (!sel) return;
+      settings.tvSymbol = sel.value;
+      saveLocal();
+      renderTradingViewWidget();
+    }
+
     // ================= PERSISTENCIA LOCAL Y NUBE D1 =================
     function loadLocal() {
       try {
@@ -599,11 +719,12 @@
           const parsed = JSON.parse(raw);
           if (parsed.settings) settings = { ...settings, ...parsed.settings };
           if (!ALL_TFS.includes(settings.timeframe)) settings.timeframe = "5m";
+          if (!["tv", "own"].includes(settings.chartMode)) settings.chartMode = "tv";
+          if (!settings.tvSymbol) settings.tvSymbol = "OANDA:XAUUSD";
           if (Array.isArray(parsed.historyTrades)) historyTrades = parsed.historyTrades.slice(0, 300);
           if (parsed.activeTrade && parsed.activeTrade.ounces !== undefined) activeTrade = parsed.activeTrade;
           return;
         }
-        // Primera carga con valores reales IQ Option: conserva el historial anterior sin pisar la nueva configuración
         for (const key of LEGACY_KEYS) {
           const legRaw = localStorage.getItem(key);
           if (legRaw) {
@@ -637,6 +758,9 @@
       document.getElementById("inShieldMinPct").value = settings.shieldMinPct;
       document.getElementById("inTrailDropPct").value = settings.trailDropPct;
 
+      const sel = document.getElementById("tvSymbolSelect");
+      if (sel) sel.value = settings.tvSymbol || "OANDA:XAUUSD";
+
       ALL_TFS.forEach((tf) => {
         const btn = document.getElementById(`btnTf${tf}`);
         if (btn) btn.classList.toggle("btn-active", settings.timeframe === tf);
@@ -668,7 +792,6 @@
       const spreadPct = marginUsd > 0 ? (spreadCostUsd / marginUsd) * 100 : 0;
       const maxGoldDrop100 = Math.max(0, (refPrice / v.leverage) - v.spread);
 
-      // Actualiza panel espejo de IQ Option
       document.getElementById("iqMarginVal").textContent = `$${marginUsd.toFixed(2)}`;
       document.getElementById("iqMarginSub").textContent = `${v.ounces} onzas con ×${v.leverage}`;
       document.getElementById("iqPointVal").textContent = `$${pointVal.toFixed(2)}`;
@@ -1304,7 +1427,6 @@
     function autoTuneRisk() {
       if (!livePrice) return;
       const v = readInputsWithoutSaving();
-      // Mantiene tu Apalancamiento real de IQ Option (ej. ×800) y calibra SL, TP (1:1.5) y Escudo al ritmo actual
       const spreadPct = (v.spread / livePrice) * v.leverage * 100;
       const atrPct = (currentAtr / livePrice) * v.leverage * 100;
       const stopPct = Number(Math.max(15, Math.min(75, atrPct * 1.25 + spreadPct)).toFixed(0));
@@ -1333,9 +1455,8 @@
       for (const c of list5m) {
         const bTime = Math.floor(c.t / 600000) * 600000;
         const ex = buckets.get(bTime);
-        if (!ex) {
-          buckets.set(bTime, { t: bTime, o: c.o, h: c.h, l: c.l, c: c.c });
-        } else {
+        if (!ex) buckets.set(bTime, { t: bTime, o: c.o, h: c.h, l: c.l, c: c.c });
+        else {
           if (c.h > ex.h) ex.h = c.h;
           if (c.l < ex.l) ex.l = c.l;
           ex.c = c.c;
@@ -1399,10 +1520,7 @@
         settings.timeframe === "15m" ? Promise.resolve(null) : fetchFromSpecificSource(activeSourceKey, "15m", 80),
       ]);
 
-      if (list1m) {
-        mtfCandles["1m"] = list1m;
-        mtfSummary["1m"] = computeAnalysis(list1m);
-      }
+      if (list1m) { mtfCandles["1m"] = list1m; mtfSummary["1m"] = computeAnalysis(list1m); }
       if (list5m) {
         mtfCandles["5m"] = list5m;
         mtfSummary["5m"] = computeAnalysis(list5m);
@@ -1413,10 +1531,7 @@
         mtfCandles["5m"] = raw5mCandles.slice(-140);
         mtfSummary["5m"] = computeAnalysis(mtfCandles["5m"]);
       }
-      if (list15m) {
-        mtfCandles["15m"] = list15m;
-        mtfSummary["15m"] = computeAnalysis(list15m);
-      }
+      if (list15m) { mtfCandles["15m"] = list15m; mtfSummary["15m"] = computeAnalysis(list15m); }
 
       renderMtfSummary();
     }
@@ -1593,6 +1708,7 @@
       syncInputs();
       saveLocal();
       startMarketFeed(tf);
+      renderTradingViewWidget();
     }
 
     // ================= RENDER DEL RESUMEN RÁPIDO 1m / 5m / 10m / 15m =================
@@ -1678,7 +1794,7 @@
       }
     }
 
-    // ================= ZOOM Y RECORRIDO INTERACTIVO DE LA GRÁFICA =================
+    // ================= ZOOM Y RECORRIDO INTERACTIVO DE LA GRÁFICA PROPIA =================
     function clampChartView() {
       const total = candles.length || 45;
       const maxZoom = Math.max(12, Math.min(160, total));
@@ -1821,7 +1937,7 @@
       });
     }
 
-    // ================= DIBUJO DE LA GRÁFICA =================
+    // ================= DIBUJO DE LA GRÁFICA PROPIA =================
     function drawCandleChart(tradeEval) {
       const canvas = document.getElementById("candleChart");
       if (!canvas) return;
@@ -1975,213 +2091,3 @@
         ctx.save();
         ctx.setLineDash([4, 4]);
         ctx.strokeStyle = "rgba(226, 232, 240, 0.35)";
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(hx, padTop);
-        ctx.lineTo(hx, padTop + plotH);
-        ctx.stroke();
-        ctx.restore();
-
-        if (hoverBar) {
-          hoverBar.textContent =
-            `Hora ${fmtShortTime(hc.t)} · Abrió $${hc.o.toFixed(2)} · Máx $${hc.h.toFixed(2)} · Mín $${hc.l.toFixed(2)} · Cerró $${hc.c.toFixed(2)}`;
-        }
-      } else if (hoverBar) {
-        hoverBar.textContent = "Pasa el cursor sobre una vela para ver sus precios";
-      }
-    }
-
-    // ================= RENDER GENERAL =================
-    function renderAll() {
-      const priceEl = document.getElementById("livePriceDisplay");
-      const subEl = document.getElementById("liveSubDisplay");
-      if (livePrice !== null) {
-        const cls = priceDir === "up" ? "up" : priceDir === "down" ? "down" : "flat";
-        const arrow = priceDir === "up" ? "▲" : priceDir === "down" ? "▼" : "•";
-        const word = priceDir === "up" ? "SUBIENDO" : priceDir === "down" ? "BAJANDO" : "ESTABLE";
-        priceEl.innerHTML = `<span class="${cls}">${arrow} $${livePrice.toFixed(2)}</span>`;
-        subEl.innerHTML = `Ahora mismo está: <strong class="${cls}">${word}</strong> · Actualizado: ${new Date(lastTickTs).toLocaleTimeString()}`;
-
-        const atrPct = (currentAtr / livePrice) * settings.leverage * 100;
-        document.getElementById("rhythmLabel").textContent =
-          `Ritmo por vela (${settings.timeframe}): ±$${currentAtr.toFixed(2)} en oro (±${atrPct.toFixed(0)}% con ×${settings.leverage})`;
-        updatePreview();
-      }
-
-      renderMtfSummary();
-
-      const sBox = document.getElementById("signalBox");
-      const sTitle = document.getElementById("signalTitle");
-      const sSub = document.getElementById("signalSubtitle");
-      sBox.className = `signal-box signal-${currentSignal.action}`;
-      sTitle.className = `signal-title ${currentSignal.action}-text`;
-
-      if (currentSignal.action === "COMPRAR") {
-        sTitle.textContent = "🟢 COMPRAR — 3 DE 3 SEÑALES A FAVOR DE SUBIR";
-        sSub.textContent = `Velas de ${tfLabel(settings.timeframe)} · Si entras en IQ Option, pulsa "Entré en COMPRA" abajo.`;
-      } else if (currentSignal.action === "VENDER") {
-        sTitle.textContent = "🔴 VENDER — 3 DE 3 SEÑALES A FAVOR DE BAJAR";
-        sSub.textContent = `Velas de ${tfLabel(settings.timeframe)} · Si entras en IQ Option, pulsa "Entré en VENTA" abajo.`;
-      } else {
-        sTitle.textContent = "🟡 ESPERAR — NO HAY ENTRADA CLARA TODAVÍA";
-        sSub.textContent = "No operes por impulso. Esperar cuando el mercado está indeciso es lo que más protege tu saldo.";
-      }
-
-      document.getElementById("scoreDisplay").textContent = `${currentSignal.score} / 3`;
-      document.getElementById("signalReasons").innerHTML = currentSignal.reasons.map((r) => `<li>${r}</li>`).join("");
-
-      document.getElementById("fTrendVal").textContent = currentSignal.trendText;
-      document.getElementById("fExhaustVal").textContent = currentSignal.exhaustText;
-      document.getElementById("exhaustDot").style.left = `${Math.max(4, Math.min(96, currentSignal.exhaustVal))}%`;
-      document.getElementById("fPowerVal").textContent = currentSignal.powerText;
-
-      const tradeEval = evaluateActiveTrade();
-      lastTradeEval = tradeEval;
-
-      const tBox = document.getElementById("tradeBox");
-      const idleArea = document.getElementById("tradeIdleArea");
-      const activeArea = document.getElementById("tradeActiveArea");
-
-      if (activeTrade && tradeEval) {
-        idleArea.style.display = "none";
-        activeArea.style.display = "block";
-        tBox.className = `trade-box trade-alert-${tradeEval.alertKind}`;
-
-        const banner = document.getElementById("tradeAlertBanner");
-        banner.className = `alert-banner ab-${tradeEval.alertKind}`;
-        banner.textContent = tradeEval.bannerText;
-
-        const sec = Math.floor((Date.now() - activeTrade.openedAt) / 1000);
-        const mins = Math.floor(sec / 60);
-        const remS = sec % 60;
-        document.getElementById("tDuration").textContent = `Tiempo abierta: ${mins > 0 ? mins + "m " : ""}${remS}s`;
-
-        const pEl = document.getElementById("tProfitMain");
-        const sign = tradeEval.profitUsd >= 0 ? "+" : "-";
-        pEl.textContent = `${sign}$${Math.abs(tradeEval.profitUsd).toFixed(2)} (${tradeEval.profitPct >= 0 ? "+" : ""}${tradeEval.profitPct.toFixed(1)}%)`;
-        pEl.style.color = tradeEval.profitUsd >= 0 ? "#10b981" : "#ef4444";
-
-        document.getElementById("tBalanceNow").textContent =
-          `Total estimado: $${tradeEval.currentBalance.toFixed(2)} (Margen: $${activeTrade.investAmount.toFixed(2)})`;
-
-        document.getElementById("tPeakMain").textContent =
-          `+$${activeTrade.bestProfitUsd.toFixed(2)} / TP +$${tradeEval.targetProfitUsd.toFixed(2)}`;
-        document.getElementById("tEntryInfo").textContent =
-          `${activeTrade.side} · ${activeTrade.ounces} oz (×${activeTrade.leverage}) en $${activeTrade.entryPrice.toFixed(2)}`;
-
-        const floorMoneyEl = document.getElementById("tFloorMoney");
-        floorMoneyEl.textContent =
-          `$${tradeEval.floorBalance.toFixed(2)} (${activeTrade.floorPct >= 0 ? "+" : ""}${activeTrade.floorPct.toFixed(1)}%)`;
-        floorMoneyEl.style.color = activeTrade.shieldLocked ? "#10b981" : "#ef4444";
-        document.getElementById("tFloorGold").textContent = `Cierra si el oro toca $${tradeEval.floorGoldPrice.toFixed(2)}`;
-
-        const stEl = document.getElementById("tProtectState");
-        stEl.textContent = activeTrade.shieldLocked ? "🛡️ ESCUDO POSITIVO ACTIVO" : "Freno SL Activo";
-        stEl.style.color = activeTrade.shieldLocked ? "#10b981" : "#f59e0b";
-        document.getElementById("tProtectHint").textContent = activeTrade.shieldLocked
-          ? `Por encima de tu margen ($${activeTrade.investAmount.toFixed(2)}). Sube tu SL en IQ Option a $${tradeEval.floorGoldPrice.toFixed(2)}.`
-          : `El escudo se enciende al llegar a +${activeTrade.shieldActivatePct}% (+$${(activeTrade.investAmount * activeTrade.shieldActivatePct / 100).toFixed(2)}).`;
-
-        document.getElementById("copyTpText").innerHTML =
-          `<strong>TP (+${tradeEval.tpPct}%):</strong> $${tradeEval.targetGoldPrice.toFixed(2)}`;
-        document.getElementById("copySlText").innerHTML =
-          `<strong>SL (${activeTrade.shieldLocked ? "Escudo" : "Freno"}):</strong> $${tradeEval.floorGoldPrice.toFixed(2)}`;
-      } else {
-        idleArea.style.display = "block";
-        activeArea.style.display = "none";
-        tBox.className = "trade-box";
-      }
-
-      drawCandleChart(tradeEval);
-    }
-
-    function renderHistory() {
-      const total = historyTrades.length;
-      const wins = historyTrades.filter((t) => t.finalProfitUsd > 0);
-      const losses = historyTrades.filter((t) => t.finalProfitUsd <= 0);
-      const winRate = total > 0 ? (wins.length / total) * 100 : 0;
-      const totalUsd = historyTrades.reduce((a, t) => a + t.finalProfitUsd, 0);
-      const avgPct = total > 0 ? historyTrades.reduce((a, t) => a + t.finalProfitPct, 0) / total : 0;
-      const avgWin = wins.length > 0 ? wins.reduce((a, t) => a + t.finalProfitUsd, 0) / wins.length : 0;
-      const avgLoss = losses.length > 0 ? losses.reduce((a, t) => a + Math.abs(t.finalProfitUsd), 0) / losses.length : 0;
-
-      document.getElementById("hTotal").textContent = total;
-      document.getElementById("hWinRate").textContent = `${winRate.toFixed(1)}%`;
-      document.getElementById("hWinLoss").textContent = `${wins.length} ganadas · ${losses.length} perdidas`;
-
-      const usdEl = document.getElementById("hTotalUsd");
-      usdEl.textContent = `${totalUsd >= 0 ? "+" : "-"}$${Math.abs(totalUsd).toFixed(2)}`;
-      usdEl.style.color = totalUsd >= 0 ? "#10b981" : "#ef4444";
-      document.getElementById("hAvgPct").textContent = `Promedio por operación: ${avgPct >= 0 ? "+" : ""}${avgPct.toFixed(1)}%`;
-
-      document.getElementById("hAvgPair").textContent = `+$${avgWin.toFixed(2)} / -$${avgLoss.toFixed(2)}`;
-
-      const tbody = document.getElementById("historyBody");
-      if (total === 0) {
-        tbody.innerHTML = `<tr><td colspan="10" style="color:var(--muted);">Todavía no has cerrado ninguna operación de prueba.</td></tr>`;
-        return;
-      }
-
-      tbody.innerHTML = historyTrades.map((t) => {
-        const isBuy = String(t.side || "").startsWith("COMPRA");
-        const sideLabel = t.ounces && !String(t.side).includes("oz") ? `${t.side} · ${t.ounces} oz` : t.side;
-        return `
-          <tr>
-            <td>${t.hora}</td>
-            <td>${t.tf}</td>
-            <td><span class="badge ${isBuy ? "badge-up" : "badge-down"}">${sideLabel}</span></td>
-            <td>$${Number(t.investAmount).toFixed(2)}</td>
-            <td>+$${Number(t.peakProfitUsd).toFixed(2)}</td>
-            <td style="color:${t.finalProfitUsd >= 0 ? "#10b981" : "#ef4444"};font-weight:800;">
-              ${t.finalProfitUsd >= 0 ? "+" : "-"}$${Math.abs(Number(t.finalProfitUsd)).toFixed(2)}
-            </td>
-            <td style="color:${t.finalProfitPct >= 0 ? "#10b981" : "#ef4444"};font-weight:700;">
-              ${t.finalProfitPct >= 0 ? "+" : ""}${Number(t.finalProfitPct).toFixed(1)}%
-            </td>
-            <td>$${Number(t.finalBalance).toFixed(2)}</td>
-            <td>${Math.round(t.durationSec)}s</td>
-            <td>${t.reason}</td>
-          </tr>
-        `;
-      }).join("");
-    }
-
-    function downloadHistoryCsv() {
-      const headers = ["hora", "velas", "tipo", "onzas", "margen_usd", "mejor_ganancia_usd", "resultado_usd", "resultado_pct", "saldo_final_usd", "duracion_seg", "motivo"];
-      const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-      const rows = historyTrades.map((t) =>
-        [t.hora, t.tf, t.side, t.ounces ?? "", t.investAmount.toFixed(2), t.peakProfitUsd.toFixed(2), t.finalProfitUsd.toFixed(2), t.finalProfitPct.toFixed(1), t.finalBalance.toFixed(2), Math.round(t.durationSec), t.reason]
-          .map(esc).join(",")
-      );
-      const blob = new Blob(["\uFEFF" + [headers.join(","), ...rows].join("\n")], { type: "text/csv;charset=utf-8;" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = "pruebas_oro_iqoption.csv";
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-    }
-
-    async function clearHistory() {
-      if (!confirm("¿Seguro que quieres borrar todas tus pruebas de Oro?")) return;
-      historyTrades = [];
-      saveLocal();
-      renderHistory();
-      try { await fetch("/api/trades", { method: "DELETE" }); } catch (e) {}
-      loadCloudD1();
-    }
-
-    loadLocal();
-    syncInputs();
-    setupChartInteractions();
-    ensureWakeLock();
-    loadCloudD1();
-    startMarketFeed(settings.timeframe);
-    setInterval(() => {
-      if (activeTrade) renderAll();
-    }, 1000);
-  </script>
-</body>
-</html>
